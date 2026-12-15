@@ -57,3 +57,8 @@ Para hacer cambios y mandarlos, sigue **[docs/COMO-HACER-CAMBIOS.md](docs/COMO-H
 - Antes de mandar un cambio, pruébalo con `PROBAR.bat` en el ordenador y, si puedes, en el móvil.
 - No subas contraseñas, tokens ni claves de nada.
 - La web publicada no cambia al subir cosas a este repositorio. Eso lo decide el dueño del proyecto.
+
+## Créditos
+
+- Juego original: Kirill.
+- Choques entre bolas en multijugador, marcador con Tab, accesorios, looping, molino y péndulo, arreglo de las puertas y mejoras de rendimiento: Nacho ([Belupe/Golf-It-](https://github.com/Belupe/Golf-It-)).

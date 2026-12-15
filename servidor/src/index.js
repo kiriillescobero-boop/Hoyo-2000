@@ -148,7 +148,7 @@ export class Room {
         this.startGame(m.holes);
         break;
       case 'pos':
-        this.broadcast({ t: 'pos', id, x: +m.x || 0, y: +m.y || 0, z: +m.z || 0, m: m.m ? 1 : 0 }, id);
+        { const n = (v) => Math.max(-30, Math.min(30, +v || 0)); this.broadcast({ t: 'pos', id, x: +m.x || 0, y: +m.y || 0, z: +m.z || 0, m: m.m ? 1 : 0, vx: n(m.vx), vz: n(m.vz) }, id); }
         break;
       case 'aim': {
         // cómo apunta y su cámara (para los que le están mirando)
@@ -161,6 +161,14 @@ export class Room {
         const now = Date.now(); if (now - (p.reactAt || 0) < 800) break; p.reactAt = now;
         const to = m.to && this.socks.has(String(m.to)) ? String(m.to) : '';
         this.broadcast({ t: 'react', id, to, e: Math.max(0, Math.min(3, m.e | 0)) }, id);
+        break;
+      }
+      case 'bump': {
+        // mi bola ha chocado con la de otro jugador: solo se lo decimos a él (idea y código de Nacho, Golf-It)
+        const to = this.socks.get(String(m.to || '')); if (!to || to.p === p || this.phase !== 'playing') break;
+        const now = Date.now(); if (now - (p.bumpAt || 0) < 150) break; p.bumpAt = now;
+        const n = (v) => Math.max(-12, Math.min(12, +v || 0));
+        this.send(to.ws, { t: 'bump', id, to: String(m.to), vx: n(m.vx), vz: n(m.vz) });
         break;
       }
       case 'shot':

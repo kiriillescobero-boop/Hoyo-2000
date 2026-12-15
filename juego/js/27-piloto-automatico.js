@@ -156,7 +156,6 @@
   window.HOYO2000 = {
     get course() { return course; },
     auto, loadHole, loadDaily, shoot, openMissions, msClaim, get save() { return save; }, get acc() { return ACC; }, chalPick, get aim() { return { a: aim.angle, p: aim.dragPower, d: aim.dragging }; }, ballScreen, _chal: (c, n) => chalPick(c, n), _ed: { toBytes: (d) => levelToBytes(d), fromBytes: (u) => bytesToLevel(u), toCourse: (d) => edToCourse(d), test: (d) => edTest(d), verify: (d) => autoVerify(d) }, get ms() { return msEnsure(); }, get hs() { return hs; }, openCareer, openShop, openEditor, openMultiplayer, openRewards, openWheel, openSettings, startMatch, net, API,
-    _cerca: () => { if (!course || state !== 'play' || ball.moving) return; const H = course.hole, c0 = cellAt(H.x, H.z - 0.6) ? [0, -0.6] : (cellAt(H.x, H.z + 0.6) ? [0, 0.6] : (cellAt(H.x - 0.6, H.z) ? [-0.6, 0] : [0.6, 0])); ball.x = H.x + c0[0]; ball.z = H.z + c0[1]; ball.y = H.y + R; aim.angle = Math.atan2(-c0[0], -c0[1]); aim.power = 0.1; },
     botPlay: (n, sk) => botPlay(careerHole(n), sk || 0.7),
     camino: (n) => !!pathPoints(careerHole(n)),
     estado: () => ({ state, mode, strokes, simTime, ball: Object.assign({}, ball), hoyo: course && course.n, par: course && course.par, aim: Object.assign({}, aim), coins: save.coins, ghosts: ghosts.size, room: net.room, spec: spec.id, bot: botDrv.on ? { phase: botDrv.phase, aim: botDrv.showAim, fast: botDrv.fast } : null })

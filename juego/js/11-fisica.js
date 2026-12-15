@@ -54,6 +54,137 @@
   function moverBox(b, t) { const o = b.mover, sn = Math.sin(o.phase + o.speed * t) * o.amp; return { x0: b.x0 + (o.axis === 'x' ? sn : 0), x1: b.x1 + (o.axis === 'x' ? sn : 0), z0: b.z0 + (o.axis === 'z' ? sn : 0), z1: b.z1 + (o.axis === 'z' ? sn : 0), y0: b.y0, y1: b.y1 }; }
   function moverVel(b, t) { const o = b.mover, v = Math.cos(o.phase + o.speed * t) * o.amp * o.speed; return [o.axis === 'x' ? v : 0, o.axis === 'z' ? v : 0]; }
   const doorTop = (b, t) => b.door.base + b.door.h * clamp(0.5 + 0.7 * Math.sin(b.door.phase + b.door.speed * t), 0, 1);
+  // Puerta que sube y baja: es una lámina fina. Solo empuja la bola hacia los lados (por su cara ancha),
+  // nunca hacia arriba, así no la levanta, no la deja encima ni la atrapa dentro al subir.
+  function collideDoor(s, b, top, live) {
+    if (s.y - R >= top - 0.005) return false;                     // la bola va por encima: pasa
+    const cx = clamp(s.x, b.x0, b.x1), cz = clamp(s.z, b.z0, b.z1);
+    let dx = s.x - cx, dz = s.z - cz; const d2 = dx * dx + dz * dz;
+    if (d2 >= R * R) return false;
+    const thinX = (b.x1 - b.x0) < (b.z1 - b.z0);
+    let d = Math.sqrt(d2);
+    if (d < 1e-6) {
+      // el centro está dentro de la lámina: sale por la cara de la que viene (o la más cercana)
+      const mid = thinX ? (b.x0 + b.x1) / 2 : (b.z0 + b.z1) / 2, pos = thinX ? s.x : s.z, vel = thinX ? s.vx : s.vz;
+      const side = Math.abs(vel) > 0.3 ? -Math.sign(vel) : (pos >= mid ? 1 : -1);
+      if (thinX) { dx = side; dz = 0; s.x = side > 0 ? b.x1 + R : b.x0 - R; } else { dz = side; dx = 0; s.z = side > 0 ? b.z1 + R : b.z0 - R; }
+    } else { dx /= d; dz /= d; const push = R - d; s.x += dx * push; s.z += dz * push; }
+    const vn = s.vx * dx + s.vz * dz;
+    if (vn < 0) { const jj = -1.6 * vn; s.vx += jj * dx; s.vz += jj * dz; if (live && -vn > 0.5) { Snd.wall(-vn); hs.walls++; hs.strokeWall = true; } }
+    return true;
+  }
+  // ---------------------------------------------------------------- criaturas y máquinas
+  // caracol: va y viene de lado a lado del camino; su concha rebota la bola
+  function snailPos(cr, t) { const s = Math.sin(cr.phase + cr.speed * t) * cr.amp, v = Math.cos(cr.phase + cr.speed * t) * cr.amp * cr.speed; return cr.axis === 'x' ? { x: cr.x + s, z: cr.z, vx: v, vz: 0 } : { x: cr.x, z: cr.z + s, vx: 0, vz: v }; }
+  // péndulo: un mazo colgado que barre el camino de lado a lado
+  function pendAngle(cr, t) { return cr.amp * Math.sin(cr.phase + cr.speed * t); }
+  function pendHead(cr, t) {
+    const th = pendAngle(cr, t), dth = cr.amp * cr.speed * Math.cos(cr.phase + cr.speed * t), py = cr.y + cr.L + 0.18;
+    const off = Math.sin(th) * cr.L, v = Math.cos(th) * cr.L * dth;
+    return { x: cr.x + (cr.axis === 'x' ? off : 0), z: cr.z + (cr.axis === 'z' ? off : 0), y: py - Math.cos(th) * cr.L, vx: cr.axis === 'x' ? v : 0, vz: cr.axis === 'z' ? v : 0 };
+  }
+  // molino: ángulo de las aspas; una aspa tapa el túnel cuando apunta casi hacia abajo
+  const millAngle = (cr, t) => cr.phase + cr.speed * t;
+  function millBlocked(cr, t) { const a = millAngle(cr, t); for (let k = 0; k < 4; k++) { const d = Math.abs(Math.atan2(Math.sin(a + k * Math.PI / 2), Math.cos(a + k * Math.PI / 2))); if (d < 0.32) return true; } return false; }
+  // choque de la bola contra un círculo que se mueve (vista desde arriba). e = rebote, kick = empujón extra
+  function collideMovingCircle(s, x, z, r, vx, vz, e, kick) {
+    const dx = s.x - x, dz = s.z - z, d = Math.hypot(dx, dz), minD = r + R;
+    if (d >= minD) return false;
+    let nx, nz; if (d < 1e-6) { const l = Math.hypot(vx, vz) || 1; nx = vx / l || 1; nz = vz / l; } else { nx = dx / d; nz = dz / d; }
+    s.x = x + nx * minD; s.z = z + nz * minD;
+    const vn = (s.vx - vx) * nx + (s.vz - vz) * nz;
+    if (vn < 0) { s.vx -= (1 + e) * vn * nx; s.vz -= (1 + e) * vn * nz; }
+    const vo = vx * nx + vz * nz; if (vo > 0) { s.vx += nx * vo * kick; s.vz += nz * vo * kick; }    // si viene hacia la bola, la empuja más
+    return -vn;
+  }
+  function collideCritters(s, t, live) {
+    const L = course.critters; if (!L || !L.length) return;
+    for (const cr of L) {
+      if (cr.kind === 'snail') {
+        if (s.y - R > cr.y + 0.42) continue;
+        const p = snailPos(cr, t), hit = collideMovingCircle(s, p.x, p.z, 0.2, p.vx, p.vz, 0.55, 0.4);
+        if (hit && live && hit > 0.4) { Snd.bumper(); msEv('snails'); }
+      } else if (cr.kind === 'pendulum') {
+        const h = pendHead(cr, t); if (Math.abs(h.y - s.y) > 0.17 + R) continue;
+        const hit = collideMovingCircle(s, h.x, h.z, 0.17, h.vx, h.vz, 0.8, 0.9);
+        if (hit !== false) { const sp = Math.hypot(s.vx, s.vz), mx = MAX_SPEED * 1.15; if (sp > mx) { s.vx *= mx / sp; s.vz *= mx / sp; } if (live && hit > 0.3) { Snd.wall(hit); hs.walls++; } }
+      } else if (cr.kind === 'windmill') {
+        if (!millBlocked(cr, t)) continue;
+        // aspa delante del túnel: una lámina fina, como una puerta
+        const fx = cr.x - cr.fx * (cr.half + 0.06), fz = cr.z - cr.fz * (cr.half + 0.06), alongX = cr.fx !== 0;
+        const b = alongX ? { x0: fx - 0.04, x1: fx + 0.04, z0: cr.z - cr.tw, z1: cr.z + cr.tw } : { x0: cr.x - cr.tw, x1: cr.x + cr.tw, z0: fz - 0.04, z1: fz + 0.04 };
+        collideDoor(s, b, cr.y + 0.5, live);
+      }
+    }
+  }
+  // ---------------------------------------------------------------- looping
+  // El propio camino sube, da una vuelta completa en vertical y sigue. Ocupa todo el ancho del camino, así que
+  // cualquier bola que pase por ahí (en un sentido o en el otro) entra en la vuelta: sube perdiendo velocidad
+  // por la gravedad y vuelve a bajar, sin cambiar de carril.
+  // - Si llega arriba sin velocidad suficiente (la pista deja de sujetarla), se suelta y cae.
+  // - Si se para antes de la mitad, vuelve hacia atrás por donde entró.
+  const LOOP_G = 9.8 * 0.72;          // la misma gravedad que en las rampas
+  // la pista del looping es un carril más estrecho que el camino y se desplaza de lado mientras da la vuelta
+  // (entra por un lado y sale por el otro, como los de verdad). loopLane() da su ancho y cuánto se desplaza.
+  function loopLane(cr) { const W = cr.W || 1, lane = Math.min(1, 0.45 + 0.25 * W); return { lane, shift: Math.max(0.3, W - lane - 0.1) }; }
+  // centro del carril (de lado) en el punto u de la vuelta (0 = entrada, 1 = salida, en sentido de avance)
+  function loopLaneC(cr, u) { const L = loopLane(cr); return -L.shift / 2 + L.shift * u; }
+  function loopStep(s, dt) {
+    const L = s.loop, cr = L.cr, fx = cr.fx * L.dir, fz = cr.fz * L.dir;
+    L.v -= (LOOP_G * Math.sin(L.th) + 0.5 * Math.sign(L.v)) * dt;     // gravedad a lo largo de la pista + rozamiento
+    L.th += L.v / cr.r * dt;
+    // la bola se va metiendo en el carril al empezar a subir y sigue el desplazamiento lateral de la pista
+    const th = L.th, u = L.dir > 0 ? th / (2 * Math.PI) : 1 - th / (2 * Math.PI), k = Math.min(1, th / 0.8), kk = k * k * (3 - 2 * k);
+    const lat = L.lat * (1 - kk) + loopLaneC(cr, Math.min(1, Math.max(0, u))) * kk;
+    const ox = -cr.fz * lat, oz = cr.fx * lat;                     // ox/oz: dónde va la bola de lado
+    s.movingTime += dt;
+    if (th >= 2 * Math.PI || th <= 0) {
+      // sale por abajo: hacia delante si ha dado la vuelta, hacia atrás si no
+      const fwd = th >= 2 * Math.PI, sp = Math.abs(L.v);
+      if (fwd) L.lat = loopLaneC(cr, L.dir > 0 ? 1 : 0);
+      const ex = -cr.fz * L.lat, ez = cr.fx * L.lat;
+      s.loop = null; s.air = false; s.vy = 0; s.y = cr.y + R;
+      s.x = cr.x + ex + fx * (fwd ? 0.03 : -0.03); s.z = cr.z + ez + fz * (fwd ? 0.03 : -0.03);
+      s.vx = fx * sp * (fwd ? 1 : -1); s.vz = fz * sp * (fwd ? 1 : -1);
+      return null;
+    }
+    const vh = L.v * Math.cos(th), vy = L.v * Math.sin(th);
+    s.x = cr.x + ox + fx * cr.r * Math.sin(th); s.z = cr.z + oz + fz * cr.r * Math.sin(th); s.y = cr.y + R + cr.r * (1 - Math.cos(th));
+    s.vx = fx * vh; s.vz = fz * vh; s.vy = vy;
+    // ¿la pista todavía empuja la bola? (en la parte de arriba hace falta ir rápido)
+    if (L.v * L.v / cr.r + LOOP_G * Math.cos(th) < 0) { s.loop = null; s.air = true; }
+    return null;
+  }
+  function checkLoopEntry(s, ox, oz) {
+    const L = course.critters; if (!L || !L.length) return false;
+    for (const cr of L) {
+      if (cr.kind !== 'loop') continue;
+      const a0 = (ox - cr.x) * cr.fx + (oz - cr.z) * cr.fz, a1 = (s.x - cr.x) * cr.fx + (s.z - cr.z) * cr.fz;
+      const lat = (s.x - cr.x) * -cr.fz + (s.z - cr.z) * cr.fx, vf = s.vx * cr.fx + s.vz * cr.fz;
+      const dir = a0 < 0 && a1 >= 0 && vf > 0.3 ? 1 : (a0 > 0 && a1 <= 0 && vf < -0.3 ? -1 : 0);
+      const half = (cr.W || 1) / 2 - R * 0.5;
+      if (dir && Math.abs(lat) < half && Math.abs(s.y - (cr.y + R)) < 0.06) {
+        s.loop = { cr, dir, lat, th: 0.0001, v: Math.abs(vf) }; s.x = cr.x - cr.fz * lat; s.z = cr.z + cr.fx * lat; s.air = true; s.jumpCell = null;
+        return true;
+      }
+    }
+    return false;
+  }
+  // Bola parada: las piezas que se mueven (puertas, bloques, aspas) la empujan en vez de atravesarla.
+  function restingContacts() {
+    if (ball.moving || ball.respawning || ball.inHole || !course) return false;
+    const ox = ball.x, oz = ball.z, t = simTime;
+    for (const b of course.blocks) {
+      if (b.door) { const top = doorTop(b, t); if (top > b.door.base + 0.04 && collideDoor(ball, b, top, false)) { const dx = ball.x - ox, dz = ball.z - oz, l = Math.hypot(dx, dz) || 1; ball.vx = dx / l * 0.7; ball.vz = dz / l * 0.7; } }
+      else if (b.mover) collideBox(ball, moverBox(b, t), 0.7, moverVel(b, t), false);
+    }
+    for (const sp of course.spinners) collideSpinner(ball, sp, t, false);
+    collideCritters(ball, t, false);
+    if (Math.abs(ball.x - ox) < 1e-6 && Math.abs(ball.z - oz) < 1e-6) return false;
+    ball.vy = 0; ball.moving = true; ball.movingTime = 0; ball.jumpCell = null; ball.tBase = null; ball.escaped = false; ball.vyr = 0; ball.loop = null;
+    ball.ridePlat = null; aim.dragging = false;
+    return true;
+  }
   function rimCollide(s, live) {
     const H = course.hole, hdx = s.x - H.x, hdz = s.z - H.z, hd = Math.hypot(hdx, hdz);
     if (hd >= G.HOLE_R + R + 0.02 || s.y - (H.y + R) > 0.25) return false;
@@ -66,8 +197,52 @@
     if (vn < 0) { const jj = -1.12 * vn; s.vx += jj * nr * ux; s.vz += jj * nr * uz; s.vy += jj * ny; if (s.vy > 0) s.vy *= 0.45; if (live && -vn > 0.6) Snd.rim(); }
     return true;
   }
+  // Choques entre bolas en línea (todas pesan lo mismo). Cada bola la mueve el navegador de su dueño:
+  // - si la otra bola está parada, calculo el choque entero: yo me freno y a ella le mando el empujón ('bump');
+  // - si las dos se mueven, cada navegador calcula solo lo que le pasa a su propia bola (así no se aplica dos veces).
+  const BALL_E = 0.9;   // rebote entre bolas: 1 = perfecto (yo me paro del todo en un choque de frente)
+  function collideGhosts(s) {
+    if (mode !== 'online' || !ghosts.size) return;
+    const st = course.start, now = simTime;
+    for (const [id, g] of ghosts) {
+      if (g.done || !g.seen || id === net.id || now < (g.noHit || 0)) continue;
+      if ((g.x - st.x) ** 2 + (g.z - st.z) ** 2 < 0.36) continue;      // en la salida no se choca (todos empiezan ahí)
+      const dx = s.x - g.x, dy = s.y - g.y, dz = s.z - g.z, d2 = dx * dx + dy * dy + dz * dz, minD = 2 * R;
+      if (d2 >= minD * minD || d2 < 1e-8) continue;
+      const nh = Math.hypot(dx, dz) || 1, ux = dx / nh, uz = dz / nh;      // dirección del choque (en el suelo)
+      s.x = g.x + ux * minD; s.z = g.z + uz * minD;
+      const gvx = g.mv ? (g.vx || 0) : 0, gvz = g.mv ? (g.vz || 0) : 0;
+      const vn = (s.vx - gvx) * ux + (s.vz - gvz) * uz;                  // velocidad con la que nos acercamos
+      if (vn >= 0) continue;
+      const j = -(1 + BALL_E) / 2 * vn;                                   // impulso para cada bola (misma masa)
+      s.vx += j * ux; s.vz += j * uz;                                     // yo: me freno (o reboto)
+      if (!g.mv) {
+        // la otra estaba parada: sale empujada. Se lo mando y la muevo ya en mi pantalla para que no haya retraso.
+        const bvx = -j * ux, bvz = -j * uz;
+        net.send({ t: 'bump', to: id, vx: +bvx.toFixed(3), vz: +bvz.toFixed(3) });
+        g.mv = true; g.vx = bvx; g.vz = bvz; g.posAt = performance.now(); g.noHit = now + 0.25;
+        if (now - (g.toastT || -9) > 3) { g.toastT = now; const p = net.st && net.st.players.find(x => x.id === id); toast('😈 ¡Empujón a ' + esc(p ? p.name : 'otro jugador') + '!', 1200); }
+      } else g.noHit = now + 0.12;
+      Snd.wall(Math.min(8, -vn * 1.2));
+    }
+  }
+  // Me ha dado la bola de otro jugador: mi bola sale con ese empujón (no cuenta como golpe).
+  function gotBumped(vx, vz, fromId) {
+    if (state !== 'play' || ball.respawning || ball.inHole || net.sentHoled) return;
+    const sp = Math.hypot(vx, vz); if (!(sp > 0.05)) return;
+    const k = Math.min(1, MAX_SPEED / sp); vx *= k; vz *= k;
+    Snd.wall(Math.min(8, sp * 1.2));
+    const g = ghosts.get(fromId); if (g) g.noHit = simTime + 0.25;      // que no vuelva a chocar con la misma bola enseguida
+    if (ball.moving) { ball.vx += vx; ball.vz += vz; return; }
+    ball.vx = vx; ball.vz = vz; ball.vy = 0;
+    ball.moving = true; ball.movingTime = 0; ball.jumpCell = null; ball.tBase = null; ball.escaped = false; ball.vyr = 0; ball.loop = null; ball.ridePlat = null;
+    aim.dragging = false;
+    const p = net.st && net.st.players.find(x => x.id === fromId);
+    toast('💥 ¡Te ha empujado ' + esc(p ? p.name : 'otro jugador') + '!', 1600);
+  }
   const _wb = { x0: 0, x1: 0, z0: 0, z1: 0, y0: 0, y1: 0 };
   function integrate(s, dt, t, live) {
+    if (s.loop) return loopStep(s, dt);
     let c = cellAt(s.x, s.z), pl = null;
     if (!c && course.plats && course.plats.length) { const p = platAt(s.x, s.z, t); if (p && s.y - R >= p.y - 0.12) { pl = p; c = p.cell || (p.cell = { type: 'plat', h0: p.y, h1: p.y, dir: [0, 1], i: -9999, j: -9999 }); } }
     s.onPlat = pl;
@@ -127,6 +302,7 @@
     s.teleCd -= dt;
     const ox = s.x, oz = s.z;
     s.x += s.vx * dt; s.z += s.vz * dt;
+    if (!s.air && checkLoopEntry(s, ox, oz)) { if (live) Snd.jump(); return null; }
     // borde de un escalón más alto: choca contra la pared lateral en vez de subirse
     {
       const nc = cellAt(s.x, s.z);
@@ -147,19 +323,21 @@
       if (!s.escaped && s.air && s.y - R > wb.y1 - 0.02 && s.x > wb.x0 - R && s.x < wb.x1 + R && s.z > wb.z0 - R && s.z < wb.z1 + R) s.escaped = true;
     }
     for (const b of course.blocks) {
-      if (b.door) { const top = doorTop(b, t); if (top > b.door.base + 0.04) collideBox(s, { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y0: b.y0, y1: top }, 0.6, null, live); }
+      if (b.door) { const top = doorTop(b, t); if (top > b.door.base + 0.04) collideDoor(s, b, top, live); }
       else if (b.mover) collideBox(s, moverBox(b, t), 0.7, moverVel(b, t), live);
       else collideBox(s, b, b.kind === 'crate' ? 0.55 : 0.7, null, live);
     }
     for (const b of course.bumpers) if (collideCyl(s, b.x, b.z, b.r, b.y, 0.9, 1.1) && live) { Snd.bumper(); flashBumper(b); msEv('bumps'); }
     for (const sp of course.spinners) collideSpinner(s, sp, t, live);
+    collideCritters(s, t, live);
+    if (live) collideGhosts(s);
     if (rimCollide(s, live)) { const k = Math.max(0, 1 - 1.5 * dt); s.vx *= k; s.vz *= k; }
     if (s.inHole && s.y < course.hole.y - 0.06) return 'hole';
     s.movingTime += dt;
     return null;
   }
   function physStep(dt) {
-    if (!ball.moving) return;
+    if (!ball.moving && !restingContacts()) return;
     const ev = integrate(ball, dt, ball.tBase != null ? ball.tBase + ball.movingTime : simTime, true);
     if (ev === 'hole') { holeIn(); return; }
     if (ev === 'agua' || ev === 'fuera' || ev === 'trampa') { hazard(ev); return; }
@@ -213,8 +391,9 @@
       const now = simTime;
       if (moving) { const l = this.pts[this.pts.length - 1]; if (!l || Math.hypot(l.x - ball.x, l.z - ball.z, l.y - ball.y) > 0.04) this.pts.push({ x: ball.x, y: ball.y, z: ball.z, t: now }); }
       while (this.pts.length && (now - this.pts[0].t > 0.55 || this.pts.length > 80)) this.pts.shift();
-      const T = trailOf(st);
-      const cols = trailColorsOf(T).map(h => new THREE.Color(h));
+      const T = trailOf(st), tc = trailColorsOf(T);
+      const cols = this._cols || (this._cols = [new THREE.Color(), new THREE.Color()]), _c = this._c || (this._c = new THREE.Color());
+      cols[0].set(tc[0]); cols[1].set(tc[1]);
       const width = T.w || 1;
       const fill = (mesh, off) => {
         const P = mesh.geometry.attributes.position.array, C = mesh.geometry.attributes.color.array, n = this.pts.length;
@@ -227,8 +406,8 @@
           const w = R * width * (0.25 + 0.75 * f), px = -dz * w, pz = dx * w;
           const ox = -dz * off, oz = dx * off;
           P[i * 6] = p.x + px + ox; P[i * 6 + 1] = p.y; P[i * 6 + 2] = p.z + pz + oz; P[i * 6 + 3] = p.x - px + ox; P[i * 6 + 4] = p.y; P[i * 6 + 5] = p.z - pz + oz;
-          let c = cols[1].clone().lerp(cols[0], f);
-          if (T.rb) c = new THREE.Color().setHSL((p.t * 1.5) % 1, 0.9, 0.6); else if (T.pal) c = palAt(T.pal, 1 - f);
+          let c;
+          if (T.rb) c = _c.setHSL((p.t * 1.5) % 1, 0.9, 0.6); else if (T.pal) c = palAt(T.pal, 1 - f); else c = _c.copy(cols[1]).lerp(cols[0], f);
           let a = (1 - age) * f * 0.95; if (T.dash && (i % 4) < 2) a = 0; if (i >= n) a = 0;
           for (const k of [0, 4]) { C[i * 8 + k] = c.r; C[i * 8 + k + 1] = c.g; C[i * 8 + k + 2] = c.b; C[i * 8 + k + 3] = a; }
         }

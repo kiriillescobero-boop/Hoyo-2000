@@ -35,6 +35,9 @@
     for (const pg of propGroups) { const ddx = pg.position.x - camera.position.x, ddz = pg.position.z - camera.position.z; pg.visible = (ddx * ddx + ddz * ddz) > 2.6; }
     if (skyDome) skyDome.position.set(camera.position.x, 0, camera.position.z);
   }
+  // elementos de la interfaz que se tocan en cada fotograma: se buscan una sola vez
+  const UI = {}; const ui = (id) => UI[id] || (UI[id] = document.getElementById(id));
+  const _aimCol = new THREE.Color();
   const _axis = new THREE.Vector3(), _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _v = new THREE.Vector3();
   function updateDynamic(dt) {
     if (!course) return;
@@ -42,6 +45,7 @@
     for (const o of dyn.movers) { const bb = moverBox(o.b, simTime); o.m.position.x = (bb.x0 + bb.x1) / 2; o.m.position.z = (bb.z0 + bb.z1) / 2; }
     for (const o of dyn.doors) { const top = doorTop(o.b, simTime), h = Math.max(0.01, top - o.b.y0); o.m.scale.y = h; o.m.position.y = o.b.y0 + h / 2; }
     for (const o of dyn.spinners) o.grp.rotation.y = -spinnerAngle(o.s, simTime);
+    updateCritters(simTime);
     for (const o of dyn.plats) { const off = platOff(o.p, simTime); o.grp.position.x = o.bx + (o.p.axis === 'x' ? off : 0); o.grp.position.z = o.bz + (o.p.axis === 'z' ? off : 0); }
     if (!ball.moving && ball.ridePlat && state === 'play') { const off = platOff(ball.ridePlat, simTime); if (ball.ridePlat.axis === 'x') ball.x = ball.rideBase + off; else ball.z = ball.rideBase + off; }
     for (const f of dyn.flags) {
@@ -82,16 +86,17 @@
       const power = aim.dragging ? aim.dragPower : aim.power, dx = Math.sin(aim.angle), dz = Math.cos(aim.angle), len = 0.45 + power * 1.6;
       aimMesh.visible = true; aimMesh.scale.set(1, len, 1); aimMesh.position.set(ball.x + dx * len / 2, ball.y - R + 0.012, ball.z + dz * len / 2);
       aimMesh.rotation.x = -Math.PI / 2; aimMesh.rotation.y = Math.atan2(-dx, -dz);
-      const col = new THREE.Color().setHSL(lerp(0.33, 0.0, power), 0.95, 0.6); aimMesh.material.color.copy(col);
-      $('#power').classList.add('show'); $('#powerFill').style.width = (power * 100) + '%'; $('#powerPct').textContent = Math.round(power * 100) + '%';
+      aimMesh.material.color.copy(_aimCol.setHSL(lerp(0.33, 0.0, power), 0.95, 0.6));
+      const pct = Math.round(power * 100);
+      if (UI._pct !== pct) { UI._pct = pct; ui('power').classList.add('show'); ui('powerFill').style.width = pct + '%'; ui('powerPct').textContent = pct + '%'; }
       if (aim.dirty && false) {
         computeGuide(power); aim.dirty = false;
         let n = 0; for (const pt of guidePts) { if (n >= 40) break; _p.set(pt[0], pt[1], pt[2]); _m.compose(_p, _q, _s); guideMesh.setMatrixAt(n++, _m); }
         guideMesh.count = n; guideMesh.instanceMatrix.needsUpdate = true;
       }
       guideMesh.visible = false;
-    } else { aimMesh.visible = false; guideMesh.count = 0; $('#power').classList.remove('show'); }
-    const oa = $('#offArrow');
+    } else { aimMesh.visible = false; guideMesh.count = 0; if (UI._pct !== -1) { UI._pct = -1; ui('power').classList.remove('show'); } }
+    const oa = ui('offArrow');
     if (state === 'play' && course && cam.intro <= 0) {
       _v.set(course.hole.x, course.hole.y + 0.6, course.hole.z).project(camera);
       const W = innerWidth, H = innerHeight, behind = _v.z > 1;
@@ -109,12 +114,14 @@
     for (const g of ghosts.values()) {
       if (!g.model) continue;
       const f = 1 - Math.pow(0.001, dt);
+      // entre mensaje y mensaje, la bola del otro sigue avanzando con su velocidad (hasta 0,3 s)
+      if (g.mv && g.posAt && performance.now() - g.posAt < 300) { g.tx += (g.vx || 0) * dt; g.tz += (g.vz || 0) * dt; }
       g.x = lerp(g.x, g.tx, f); g.y = lerp(g.y, g.ty, f); g.z = lerp(g.z, g.tz, f);
       g.model.root.position.set(g.x, g.y, g.z); g.model.deco.rotation.y = Math.atan2(camera.position.x - g.x, camera.position.z - g.z);
       g.model.root.visible = !g.done && mode === 'online';
     }
-    const paused = $('#modalWrap').classList.contains('show') && mode !== 'online' && mode !== 'match';
-    if (clockOn && state === 'play' && !paused) { holeClock += dt; $('#hudTime').textContent = fmtTime(holeClock); }
+    const paused = ui('modalWrap').classList.contains('show') && mode !== 'online' && mode !== 'match';
+    if (clockOn && state === 'play' && !paused) { holeClock += dt; const tt = fmtTime(holeClock); if (UI._time !== tt) { UI._time = tt; ui('hudTime').textContent = tt; } }
   }
   // encuadra la bola (con su gorro) en el hueco que deja libre el panel de la tienda
   function fitShopCam() {
@@ -145,9 +152,23 @@
   }
 
   let last = performance.now(), acc = 0; const FIXED = 1 / 120;
+  // Resolución adaptativa: si el dispositivo no llega a ~45 fps durante unos segundos, se baja la resolución
+  // de render un poco (sin tocar los ajustes del jugador). Así los móviles flojos no van a tirones.
+  const perf = { t: 0, n: 0, slow: 0, scale: 1 };
+  function adaptRes(rawDt) {
+    if (rawDt > 0.2 || document.hidden) return;                      // pestaña en segundo plano o pausa larga: no cuenta
+    perf.t += rawDt; perf.n++;
+    if (perf.t < 2) return;
+    const avg = perf.t / perf.n; perf.t = 0; perf.n = 0;
+    const base = Math.min(window.devicePixelRatio || 1, save.set.quality === 'baja' ? 0.75 : (save.set.quality === 'media' ? 1 : 2));
+    if (avg > 1 / 45) { if (++perf.slow >= 2 && perf.scale > 0.6 && base * perf.scale > 0.6) { perf.scale = Math.max(0.6, perf.scale - 0.15); perf.slow = 0; renderer.setPixelRatio(base * perf.scale); } }
+    else if (avg < 1 / 58 && perf.scale < 1) { perf.slow = 0; perf.scale = Math.min(1, perf.scale + 0.05); renderer.setPixelRatio(base * perf.scale); }
+    else perf.slow = 0;
+  }
   function frame(now) {
     requestAnimationFrame(frame);
     const rawDt = Math.min(0.25, (now - last) / 1000); const dt = Math.min(0.05, rawDt); last = now;
+    if (state === 'play' || state === 'spectate') adaptRes(rawDt);
     const spd = botDrv.on && mode === 'match' ? botDrv.fast : 1;
     simTime += dt * spd;
     if (renderMode === 'show') { updateShow(dt); renderer.render(show, showCam); return; }
