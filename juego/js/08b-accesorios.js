@@ -4,21 +4,22 @@
   // Los id se guardan en las partidas (owned.acc, eq.acc): no se pueden cambiar una vez publicados.
   const ACCS = [
     { id: 'none', name: 'Sin accesorio', price: 0, ic: '⚪' },
-    { id: 'gafas', name: 'Gafas redondas', price: 150, ic: '👓' },
-    { id: 'bigote', name: 'Bigote', price: 200, ic: '🥸' },
-    { id: 'sol', name: 'Gafas de sol', price: 250, ic: '🕶️' },
-    { id: 'pajarita', name: 'Pajarita', price: 250, ic: '🎀' },
-    { id: 'nariz', name: 'Nariz de payaso', price: 300, ic: '🔴' },
-    { id: 'monoculo', name: 'Monóculo', price: 400, ic: '🧐' },
-    { id: 'parche', name: 'Parche pirata', price: 400, ic: '🏴‍☠️' },
-    { id: 'bufanda', name: 'Bufanda', price: 500, ic: '🧣' },
-    { id: 'collar', name: 'Collar de perlas', price: 600, ic: '📿' },
-    { id: 'gafas3d', name: 'Gafas 3D', price: 600, ic: '🎬' },
-    { id: 'medalla', name: 'Medalla', price: 800, ic: '🏅' },
-    { id: 'esqui', name: 'Gafas de esquí', price: 900, ic: '🎿' },
-    { id: 'cadena', name: 'Cadena de oro', price: 1200, ic: '⛓️' },
-    { id: 'estrellas', name: 'Gafas de estrella', price: 1500, ic: '🌟' },
-    { id: 'corazones', name: 'Corazones flotantes', price: 2500, ic: '💞' }
+    // precios como el resto de la tienda: los sencillos hasta 5.000 y los de lujo hasta 100.000
+    { id: 'gafas', name: 'Gafas redondas', price: 400, ic: '👓' },
+    { id: 'bigote', name: 'Bigote', price: 600, ic: '🥸' },
+    { id: 'sol', name: 'Gafas de sol', price: 900, ic: '🕶️' },
+    { id: 'pajarita', name: 'Pajarita', price: 1200, ic: '🎀' },
+    { id: 'nariz', name: 'Nariz de payaso', price: 1500, ic: '🔴' },
+    { id: 'monoculo', name: 'Monóculo', price: 2000, ic: '🧐' },
+    { id: 'parche', name: 'Parche pirata', price: 2500, ic: '🏴‍☠️' },
+    { id: 'bufanda', name: 'Bufanda', price: 3000, ic: '🧣' },
+    { id: 'collar', name: 'Collar de perlas', price: 4000, ic: '📿' },
+    { id: 'gafas3d', name: 'Gafas 3D', price: 5000, ic: '🎬' },
+    { id: 'medalla', name: 'Medalla', price: 8000, lux: true, ic: '🏅' },
+    { id: 'esqui', name: 'Gafas de esquí', price: 14500, lux: true, ic: '🎿' },
+    { id: 'cadena', name: 'Cadena de oro', price: 30500, lux: true, ic: '⛓️' },
+    { id: 'estrellas', name: 'Gafas de estrella', price: 55500, lux: true, ic: '🌟' },
+    { id: 'corazones', name: 'Corazones flotantes', price: 100000, lux: true, ic: '💞' }
   ];
   function buildAcc(id) {
     const g = new THREE.Group();
