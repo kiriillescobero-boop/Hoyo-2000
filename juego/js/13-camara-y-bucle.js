@@ -29,6 +29,36 @@
     const f = (now - salida.hasta) / 100, e = f * f * (3 - 2 * f);
     return v.set(lerp(salida.x, ball.x, e), lerp(salida.y, ball.y, e), lerp(salida.z, ball.z, e));
   }
+  // ---------------------------------------------------------------- achatado de la bola al golpearla
+  // La esfera se aplasta al 0,85 en la dirección del golpe (y se ensancha un poco en las otras dos, para que no
+  // pierda volumen) durante 60 ms, y luego vuelve con un rebote elástico que se apaga en unos 300 ms.
+  // Se hace con dos grupos: uno gira el eje X hacia la dirección del golpe y escala, y el de dentro deshace el giro,
+  // así la escala va en la dirección del mundo y ni el giro de la bola al rodar ni el del gorro hacia la cámara cambian.
+  const APLASTA = 0.85, APLASTA_MS = 60;
+  const _ejeX = new THREE.Vector3(1, 0, 0), _dirG = new THREE.Vector3();
+  function ponerAplastado(m) {
+    const fuera = new THREE.Group(), dentro = new THREE.Group();
+    // el gorro, la cara y los accesorios (deco) se aplastan junto con la bola, si no la bola los atravesaría
+    m.root.add(fuera); fuera.add(dentro); dentro.add(m.ball); dentro.add(m.deco);
+    m.aplasta = { fuera, dentro, t0: -1e9, congelar: null };
+  }
+  function aplastar(m, dx, dz) {
+    if (!m || !m.aplasta) return;
+    const a = m.aplasta; _dirG.set(dx, 0, dz).normalize();
+    a.fuera.quaternion.setFromUnitVectors(_ejeX, _dirG); a.dentro.quaternion.copy(a.fuera.quaternion).invert();
+    a.t0 = performance.now();
+  }
+  function factorAplastado(ms) {
+    if (ms < 0 || ms > APLASTA_MS + 400) return 1;
+    if (ms <= APLASTA_MS) return APLASTA;
+    const t = (ms - APLASTA_MS) / 1000;
+    return 1 - (1 - APLASTA) * Math.exp(-t / 0.07) * Math.cos(t * 2 * Math.PI / 0.16);
+  }
+  function actualizarAplastado(m) {
+    if (!m || !m.aplasta) return;
+    const a = m.aplasta, s = factorAplastado(a.congelar != null ? a.congelar : performance.now() - a.t0), o = 1 / Math.sqrt(s);
+    a.fuera.scale.set(s, o, o);
+  }
   // ---------------------------------------------------------------- temblor de cámara por "trauma"
   // Golpes de más del 80 % y choques de más de 4 u/s suman trauma (0–1). El temblor es trauma², el trauma baja 1,6 por
   // segundo, desplaza la cámara como mucho 0,05 unidades y la gira unos 1,4°. Se aplica DESPUÉS del seguimiento de
@@ -133,7 +163,7 @@
         // la bola rueda: gira solo la esfera (el gorro, la cara y los accesorios van en deco y siguen mirando a la cámara)
         // eje (vz, 0, −vx)/v y ángulo v·dt/R, aplicado en el espacio del mundo (premultiply)
         if (sp > 0.01 && ball.moving) { _axis.set(ball.vz / sp, 0, -ball.vx / sp); _q.setFromAxisAngle(_axis, sp * dt / R); player.ball.quaternion.premultiply(_q); }
-        posVisual(player.root.position);
+        posVisual(player.root.position); actualizarAplastado(player);
         if (popT > 0) { popT -= dt * 3; player.root.scale.setScalar(R * clamp(1 - popT, 0.05, 1)); } else player.root.scale.setScalar(R);
         colocarSombraFalsa(player, player.root.position.x, player.root.position.y, player.root.position.z, ball.air || ball.inHole ? null : player.root.position.y - R);
         if (state === 'play') Snd.setRoll(ball.moving && !ball.air ? sp : 0, ball.surface);

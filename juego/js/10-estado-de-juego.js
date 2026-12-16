@@ -313,7 +313,7 @@
   }
   function rebuildPlayer(cos, tagName) {
     if (player) disposeBallModel(player);
-    player = makeBallModel(cos || myCos(), R); ponerSombraFalsa(player); scene.add(player.root);
+    player = makeBallModel(cos || myCos(), R); ponerSombraFalsa(player); ponerAplastado(player); scene.add(player.root);
     if (tagName) { const tag = nameTag(tagName, '#b2ff59'); tag.position.y = 2.6; player.root.add(tag); }
     trail.style = cos && cos.trail ? cos.trail : save.eq.trail;
   }
