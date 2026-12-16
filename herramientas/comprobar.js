@@ -32,5 +32,17 @@ try {
   else if (fs.readFileSync(ref, 'utf8').replace(/\r/g, '') !== txt) mal('Los hoyos generados han cambiado. Si es a propósito, borra herramientas/huella-hoyos.txt y vuelve a ejecutar esto.\nAntes:\n' + fs.readFileSync(ref, 'utf8') + 'Ahora:\n' + txt);
   else console.log('✔ Los hoyos se generan igual que antes (' + gen.G.TOTAL + ' hoyos)');
 } catch (e) { mal('No se pudieron generar los hoyos: ' + e.message); }
+// progresión v2: las tablas cubren los 2.700 hoyos y cada hoyo se genera con su mundo, su papel y su física
+try {
+  const gen = require(path.join(R, 'herramientas/progresion/generator.js'));
+  const PROG = require(path.join(R, 'juego/js/00b-progresion.js'))(gen);
+  new Function('PROG', fs.readFileSync(path.join(R, 'juego/js/00c-progresion-tablas.js'), 'utf8'))(PROG);
+  if (PROG.TABLES.ATT2.length !== gen.G.TOTAL) mal('La tabla ATT2 de la progresión tiene ' + PROG.TABLES.ATT2.length + ' hoyos y deberían ser ' + gen.G.TOTAL);
+  for (const n of [1, 135, 136, 1081, 1351, 2296, 2431, 2566, gen.G.TOTAL]) {
+    const h = PROG.generateHoleV2(n), w = Math.floor((n - 1) / gen.G.PER_WORLD) + 1;
+    if (h.world !== w || !h.phys || !(h.par >= 2)) mal('El hoyo ' + n + ' de la progresión v2 sale mal (mundo ' + h.world + ', par ' + h.par + ')');
+  }
+  console.log('✔ La progresión v2 genera los hoyos de la carrera con su mundo y su física');
+} catch (e) { mal('No se pudo cargar la progresión v2: ' + e.message); }
 if (fallos) { console.error('\n' + fallos + ' problema(s).'); process.exit(1); }
 console.log('\nTodo bien.');
