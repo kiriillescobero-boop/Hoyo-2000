@@ -66,7 +66,7 @@
       st = starsFor(strokes, par);
       const prev = save.holes[course.n];
       if (!prev) { save.holes[course.n] = { s: strokes, st }; first = true; }
-      else { if (strokes < prev.s) { prev.s = strokes; improved = true; } if (st > prev.st) prev.st = st; }
+      else { if (prev.s == null || strokes < prev.s) { prev.s = strokes; improved = true; } if (st > prev.st) prev.st = st; }
       coins = first ? 5 + st * 3 + (strokes === 1 ? 25 : 0) : (improved ? 3 : 1);
       xp = 15 + st * 10;
     } else {

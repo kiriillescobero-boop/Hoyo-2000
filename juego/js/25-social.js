@@ -106,7 +106,7 @@
       const n = val();
       if (!n) { info.innerHTML = t ? `<span style="color:#ff8a80">No existe el hoyo ${esc(t)}: tiene que ser del 1 al ${G.TOTAL}</span>` : 'Escribe el número del hoyo'; return; }
       let par = ''; try { par = ' · Par ' + careerHole(n).par; } catch (e) { }
-      const h = save.holes[n]; info.innerHTML = `Hoyo <b>${n}</b>${par}${h ? ` · tu mejor: ${h.b} golpes` : ' · aún no lo has jugado'}`;
+      const h = save.holes[n]; info.innerHTML = `Hoyo <b>${n}</b>${par}${h && h.s != null ? ` · tu mejor: ${h.s} golpes` : ' · aún no lo has jugado'}`;
     }
     const set = (n) => { inp.value = String(clamp(n, 1, G.TOTAL)); show(); };
     inp.addEventListener('input', show);

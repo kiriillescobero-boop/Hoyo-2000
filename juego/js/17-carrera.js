@@ -40,7 +40,7 @@
     const pc = careerHole(careerSel); buildCourse(pc); state = 'menu';
     if (!open && courseGroup) { for (const o of courseGroup.children) { const big = o === skyDome || (o.geometry && o.geometry.parameters && o.geometry.parameters.width >= 500) || o.isPoints; if (!big) o.visible = false; } if (player) player.root.visible = false; }
     $('#pvTitle').textContent = `Hoyo ${pc.inCampo} · Par ${pc.par}`;
-    $('#pvSub').textContent = `${THEMES[pc.world - 1].name} · Hoyo ${careerSel} de ${G.TOTAL}` + (save.holes[careerSel] ? ` · mejor: ${save.holes[careerSel].s}` : (unl ? '' : ' · 🔒'));
+    $('#pvSub').textContent = `${THEMES[pc.world - 1].name} · Hoyo ${careerSel} de ${G.TOTAL}` + (save.holes[careerSel] ? (save.holes[careerSel].s != null ? ` · mejor: ${save.holes[careerSel].s}` : '') : (unl ? '' : ' · 🔒'));
     if (!open) { $('#pvTitle').textContent = `🔒 Campo ${c}`; $('#pvSub').textContent = `Necesitas ${need} ★`; }
   }
   $('#campoPrev').onclick = () => { Snd.click(); careerCampo = careerCampo > 1 ? careerCampo - 1 : G.CAMPOS; careerSel = 0; renderCampo(); };
