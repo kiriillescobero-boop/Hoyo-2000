@@ -126,6 +126,21 @@
   // elementos de la interfaz que se tocan en cada fotograma: se buscan una sola vez
   const UI = {}; const ui = (id) => UI[id] || (UI[id] = document.getElementById(id));
   const _aimCol = new THREE.Color();
+  // ---------------------------------------------------------------- barra de potencia
+  // El relleno va de verde (0 %) a rojo (100 %), como la flecha de apuntar; una rayita blanca marca la potencia del
+  // último tiro y al soltar la barra da un rebote del 3 % (se queda visible 0,35 s para que se vea).
+  const barra = { ultimo: -1, suelta: 0 };
+  function pintarPotencia(power) {
+    const h = Math.round(lerp(120, 0, clamp(power, 0, 1))), pct = Math.round(power * 100);
+    ui('power').classList.add('show'); ui('powerFill').style.width = pct + '%';
+    ui('powerFill').style.background = `linear-gradient(180deg,hsl(${h},95%,66%),hsl(${h},90%,48%))`;
+    ui('powerPct').textContent = pct + '%';
+    const m = ui('powerLast'); if (barra.ultimo >= 0) { m.style.display = 'block'; m.style.left = (barra.ultimo * 100) + '%'; } else m.style.display = 'none';
+  }
+  function soltarPotencia(power) {
+    barra.ultimo = power; barra.suelta = performance.now(); pintarPotencia(power);
+    const p = ui('power'); p.classList.remove('bote'); void p.offsetWidth; p.classList.add('bote');
+  }
   // ---------------------------------------------------------------- guía de trayectoria
   // Mientras se apunta, simula 0,6 s del tiro con la simulación de los robots y reparte los 40 puntos a lo largo del
   // recorrido, cada vez más transparentes. En los mundos 1 a 5 (y en el diario y los hoyos de la comunidad, que no
@@ -206,9 +221,9 @@
       aimMesh.rotation.x = -Math.PI / 2; aimMesh.rotation.y = Math.atan2(-dx, -dz);
       aimMesh.material.color.copy(_aimCol.setHSL(lerp(0.33, 0.0, power), 0.95, 0.6));
       const pct = Math.round(power * 100);
-      if (UI._pct !== pct) { UI._pct = pct; ui('power').classList.add('show'); ui('powerFill').style.width = pct + '%'; ui('powerPct').textContent = pct + '%'; }
+      if (UI._pct !== pct) { UI._pct = pct; pintarPotencia(power); }
       dibujarGuia(power);
-    } else { aimMesh.visible = false; guideMesh.count = 0; if (UI._pct !== -1) { UI._pct = -1; ui('power').classList.remove('show'); } }
+    } else { aimMesh.visible = false; guideMesh.count = 0; if (UI._pct !== -1 && performance.now() - barra.suelta > 350) { UI._pct = -1; ui('power').classList.remove('show'); } }
     const oa = ui('offArrow');
     if (state === 'play' && course && cam.intro <= 0 && !(cam.vuelo > 0)) {
       _v.set(course.hole.x, course.hole.y + 0.6, course.hole.z).project(camera);

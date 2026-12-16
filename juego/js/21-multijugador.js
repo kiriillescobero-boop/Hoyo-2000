@@ -214,7 +214,7 @@
     specAim.visible = true; specAim.scale.set(1, len, 1); specAim.position.set(g.x + dx * len / 2, g.y - R + 0.012, g.z + dz * len / 2);
     specAim.rotation.order = 'YXZ'; specAim.rotation.x = -Math.PI / 2; specAim.rotation.y = Math.atan2(-dx, -dz);
     specAim.material.color.setHSL(lerp(0.33, 0.0, power), 0.95, 0.6);
-    $('#power').classList.add('show'); $('#powerFill').style.width = (power * 100) + '%'; $('#powerPct').textContent = Math.round(power * 100) + '%';
+    pintarPotencia(power);
   }
   $('#botFast').onclick = () => { Snd.click(); botDrv.fast = botDrv.fast > 1 ? 1 : 2; $('#botFast').classList.toggle('on', botDrv.fast > 1); };
   $('#botSkip').onclick = () => botSkip();

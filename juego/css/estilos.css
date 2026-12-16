@@ -121,7 +121,12 @@
   @media (max-width:760px){ #power{bottom:calc(160px + env(safe-area-inset-bottom));width:min(320px,72vw);height:24px} }
   @media (max-height:460px){ #power{bottom:auto;top:58px} }
   #power.show{opacity:1}
-  #powerFill{height:100%;width:0;background:linear-gradient(90deg,#7dff5a,#ffe14d,#ff5a3c);background-size:300px 100%}
+  #powerFill{height:100%;width:0;background:#7dff5a;transition:background-color .08s}
+  /* marca de la potencia del último tiro */
+  #powerLast{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.55);z-index:3;display:none;pointer-events:none}
+  /* rebote del 3 % al soltar */
+  #power.bote{animation:boteP .24s ease-out}
+  @keyframes boteP{0%{transform:translateX(-50%) scale(1)}35%{transform:translateX(-50%) scale(1.03)}100%{transform:translateX(-50%) scale(1)}}
   #power:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 2px),#0a1638 calc(25% - 2px) 25%)}
   #powerPct{position:absolute;inset:0;text-align:center;font-weight:900;font-size:13px;line-height:20px;text-shadow:0 1px 2px #000;z-index:2}
   #hint{position:absolute;left:50%;bottom:max(46px,calc(env(safe-area-inset-bottom) + 46px));transform:translateX(-50%);max-width:min(520px,80vw);background:rgba(10,25,60,.85);padding:8px 16px;border-radius:10px;font-size:14px;font-weight:700;text-align:center;opacity:0;transition:opacity .25s}
