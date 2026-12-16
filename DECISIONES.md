@@ -12,3 +12,4 @@ Una línea por decisión, con el motivo.
 - Miniaturas del carrusel de mundos en canvas 2D (paleta del mundo) en vez de render 3D: cuestan ~0 ms y no crean otro contexto WebGL; el bloque 2.1 se ocupa de las miniaturas 3D de hoyos.
 - Colores de potencia azul → amarillo → naranja (en vez de verde → rojo): cambian en luminosidad y en el eje azul-amarillo, legibles con los tres tipos de daltonismo.
 - Personalizar abre la tienda existente; Perfil abre una ventana nueva con nivel, estrellas, récords y nombre, para que la barra de 5 pestañas tenga destino propio en cada botón.
+- Panel de depuración propio (28-depuracion.js) en lugar de stats-gl: stats-gl es un módulo ES de npm y el juego, de un solo archivo y sin dominios externos, no puede cargarlo; el panel mide lo mismo (FPS, p95, GPU con EXT_disjoint_timer_query_webgl2, renderer.info).
