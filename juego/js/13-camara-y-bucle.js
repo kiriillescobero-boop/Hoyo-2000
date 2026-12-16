@@ -104,7 +104,7 @@
       if (!ball.moving && !cam.free && !aim.dragging) { cam.yaw = lerpAngle(cam.yaw, aim.angle + Math.PI, 1 - Math.pow(0.002, dt)); yaw = cam.yaw; }
     }
     cam.target.x = lerp(cam.target.x, tx, k); cam.target.y = lerp(cam.target.y, ty, k); cam.target.z = lerp(cam.target.z, tz, k);
-    const want = new THREE.Vector3(cam.target.x + Math.sin(yaw) * Math.cos(pitch) * dist, cam.target.y + Math.sin(pitch) * dist, cam.target.z + Math.cos(yaw) * Math.cos(pitch) * dist);
+    const want = _want.set(cam.target.x + Math.sin(yaw) * Math.cos(pitch) * dist, cam.target.y + Math.sin(pitch) * dist, cam.target.z + Math.cos(yaw) * Math.cos(pitch) * dist);
     if (cam.vuelo > 0 && cam.vueloRuta) {
       cam.vuelo = Math.max(0, (cam.vueloFin - performance.now()) / 1000);   // 3 s de reloj real, aunque el ordenador vaya lento
       const f = 1 - cam.vuelo / VUELO_S, e = f * f * (3 - 2 * f), r = cam.vueloRuta;
@@ -125,6 +125,7 @@
     if (skyDome) skyDome.position.set(camera.position.x, 0, camera.position.z);
   }
   // elementos de la interfaz que se tocan en cada fotograma: se buscan una sola vez
+  const _want = new THREE.Vector3();
   const UI = {}; const ui = (id) => UI[id] || (UI[id] = document.getElementById(id));
   const _aimCol = new THREE.Color();
   // ---------------------------------------------------------------- barra de potencia
@@ -185,7 +186,7 @@
       pos.needsUpdate = true; f.mesh.geometry.computeVertexNormals();
     }
     for (let q = bumperFlash.length - 1; q >= 0; q--) { const f = bumperFlash[q]; f.t -= dt; if (f.t <= 0) { f.b.mesh.material = stdMat('#e53935', { roughness: 0.35 }); bumperFlash.splice(q, 1); } }
-    for (let q = splashes.length - 1; q >= 0; q--) { const s = splashes[q]; s.t += dt; const sc = 0.3 + s.t * 1.8; s.m.scale.set(sc, sc, sc); s.m.material.opacity = clamp(1 - s.t / 0.9, 0, 1); if (s.t > 0.9) { scene.remove(s.m); s.m.material.dispose(); splashes.splice(q, 1); } }
+    for (let q = splashes.length - 1; q >= 0; q--) { const s = splashes[q]; s.t += dt; const sc = 0.3 + s.t * 1.8; s.m.scale.set(sc, sc, sc); s.m.material.opacity = clamp(1 - s.t / 0.9, 0, 1); if (s.t > 0.9) { s.m.visible = false; s.on = false; splashes.splice(q, 1); } }
     if (flagGroup) {
       const dx = ball.x - course.hole.x, dz = ball.z - course.hole.z, dd = Math.hypot(dx, dz);
       const near = dd < 0.8 || state === 'holed';
@@ -256,6 +257,7 @@
     if (clockOn && state === 'play' && !paused) { holeClock += dt; const tt = fmtTime(holeClock); if (UI._time !== tt) { UI._time = tt; ui('hudTime').textContent = tt; } }
   }
   // encuadra la bola (con su gorro) en el hueco que deja libre el panel de la tienda
+  const _cajaShow = new THREE.Box3();
   function fitShopCam() {
     const w = innerWidth, h = innerHeight, tanV = Math.tan(16 * Math.PI / 180);
     const pan = document.querySelector('#shop .spanel'), pr = pan ? pan.getBoundingClientRect() : null;
@@ -265,7 +267,7 @@
     else if (pr) { y0 = 92; y1 = (tr ? tr.top : pr.top) - 8; }
     const fw = Math.max(80, x1 - x0), fh = Math.max(80, y1 - y0);
     // lo que tiene que caber: la bola y el gorro (de y = −1,15 a y = 2,85) y un poco de estela a los lados
-    let top = 2.0; if (showModel) { const b = new THREE.Box3().setFromObject(showModel.root); if (isFinite(b.max.y)) top = Math.max(2.2, b.max.y + 0.2); }
+    let top = 2.0; if (showModel) { const b = _cajaShow.setFromObject(showModel.root); if (isFinite(b.max.y)) top = Math.max(2.2, b.max.y + 0.2); }
     const bot = -1.35, needH = (top - bot) * 1.12, needW = 3.4, cyW = (top + bot) / 2;
     const d = Math.max(needH / (2 * tanV * (fh / h)), needW / (2 * tanV * showCam.aspect * (fw / w)), 5);
     const halfH = tanV * d, halfW = halfH * showCam.aspect;

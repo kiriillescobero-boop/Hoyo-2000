@@ -1,6 +1,7 @@
   // ================================================================ golpes y eventos
   let popT = 0, bumperFlash = [];
-  function flashBumper(b) { if (b.mesh) { b.mesh.material = stdMat('#ffffff', { emissive: new THREE.Color('#ff8a80'), emissiveIntensity: 1, roughness: 0.4 }); bumperFlash.push({ b, t: 0.15 }); } }
+  const BUMPER_LUZ = new THREE.Color('#ff8a80');
+  function flashBumper(b) { if (b.mesh) { b.mesh.material = stdMat('#ffffff', { emissive: BUMPER_LUZ, emissiveIntensity: 1, roughness: 0.4 }); bumperFlash.push({ b, t: 0.15 }); } }
   function shoot(dx, dz, power, byBot) {
     if (botDrv.on && !byBot) return;
     if (state !== 'play' || ball.moving || ball.respawning || isPaused() || cam.vuelo > 0 || (document.getElementById('popWrap') && document.getElementById('popWrap').classList.contains('show'))) return;
@@ -23,9 +24,14 @@
     aim.dirty = true; cam.free = false;
     if (strokes >= 12 && mode === 'online') { toast('Máximo de golpes alcanzado'); finishHole(true); }
   }
+  // espuma al caer al agua o a una trampa: 4 mallas fijas que se reutilizan (se crean la primera vez)
+  const espumas = [];
   function splash(x, y, z, dark) {
-    const m = new THREE.Mesh(geo('plane', 1, 1), new THREE.MeshBasicMaterial({ map: makeTex('foam'), transparent: true, depthWrite: false, color: dark ? 0x554433 : 0xffffff }));
-    m.rotation.x = -Math.PI / 2; m.position.set(x, y + 0.02, z); scene.add(m); splashes.push({ m, t: 0 });
+    if (!espumas.length) for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(geo('plane', 1, 1), new THREE.MeshBasicMaterial({ map: makeTex('foam'), transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; espumas.push({ m, t: 0, on: false }); }
+    const e = espumas.find(q => !q.on) || espumas[0];
+    if (!e.m.parent) scene.add(e.m);
+    e.m.material.color.setHex(dark ? 0x554433 : 0xffffff); e.m.position.set(x, y + 0.02, z); e.m.visible = true; e.t = 0; e.on = true;
+    if (!splashes.includes(e)) splashes.push(e);
   }
   function hazard(kind) {
     if (botDrv.on) botSay(pick(BOT_SAY.water));

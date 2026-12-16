@@ -510,7 +510,7 @@
   function trailColorsOf(t) { return t.pal ? [t.pal[0], t.pal[t.pal.length - 1]] : ((t.custom || !t.c) ? [save.colors.trailA, save.colors.trailB] : t.c); }
   // color de una paleta en la posición f (0..1)
   const _pc = new THREE.Color(), _pc2 = new THREE.Color();
-  function palAt(pal, f) { const x = clamp(f, 0, 1) * (pal.length - 1), i = Math.min(pal.length - 2, Math.floor(x)); return _pc.set(pal[i]).lerp(_pc2.set(pal[i + 1]), x - i).clone(); }
+  function palAt(pal, f, out) { const x = clamp(f, 0, 1) * (pal.length - 1), i = Math.min(pal.length - 2, Math.floor(x)); _pc.set(pal[i]).lerp(_pc2.set(pal[i + 1]), x - i); return out ? out.copy(_pc) : _pc.clone(); }
   function trailColors(id) { return trailColorsOf(trailOf(id)); }
   function rebuildShow() {
     if (showModel) disposeBallModel(showModel);

@@ -369,8 +369,8 @@
 
   // ================================================================ estela
   const trail = {
-    pts: [], mesh: null, mesh2: null, parts: null, partData: [], style: 'basica',
-    reset() { this.pts.length = 0; this.partData.length = 0; if (this.mesh) this.mesh.visible = false; if (this.mesh2) this.mesh2.visible = false; },
+    pts: [], libres: [], mesh: null, mesh2: null, parts: null, style: 'basica',
+    reset() { while (this.pts.length) this.libres.push(this.pts.pop()); if (this.pool) for (const q of this.pool) q.life = 0; if (this.mesh) this.mesh.visible = false; if (this.mesh2) this.mesh2.visible = false; },
     ensure() {
       if (this.mesh) return;
       const mk = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(80 * 2 * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(80 * 2 * 4), 4)); const idx = []; for (let i = 0; i < 79; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.renderOrder = 5; scene.add(m); return m; };
@@ -383,17 +383,18 @@
       const st = this.style;
       if (st === 'ninguna') { this.mesh.visible = this.mesh2.visible = false; this.parts.visible = false; return; }
       const now = simTime;
-      if (moving) { const l = this.pts[this.pts.length - 1]; if (!l || Math.hypot(l.x - ball.x, l.z - ball.z, l.y - ball.y) > 0.04) this.pts.push({ x: ball.x, y: ball.y, z: ball.z, t: now }); }
-      while (this.pts.length && (now - this.pts[0].t > 0.55 || this.pts.length > 80)) this.pts.shift();
+      if (moving) { const l = this.pts[this.pts.length - 1]; if (!l || Math.hypot(l.x - ball.x, l.z - ball.z, l.y - ball.y) > 0.04) { const pt = this.libres.pop() || {}; pt.x = ball.x; pt.y = ball.y; pt.z = ball.z; pt.t = now; this.pts.push(pt); } }
+      while (this.pts.length && (now - this.pts[0].t > 0.55 || this.pts.length > 80)) this.libres.push(this.pts.shift());
       const T = trailOf(st), tc = trailColorsOf(T);
       const cols = this._cols || (this._cols = [new THREE.Color(), new THREE.Color()]), _c = this._c || (this._c = new THREE.Color());
       cols[0].set(tc[0]); cols[1].set(tc[1]);
       const width = T.w || 1;
       const fill = (mesh, off) => {
         const P = mesh.geometry.attributes.position.array, C = mesh.geometry.attributes.color.array, n = this.pts.length;
+        const pb = this._pb || (this._pb = {}); pb.x = ball.x; pb.y = ball.y; pb.z = ball.z; pb.t = now;
         mesh.visible = n > 1;
         for (let i = 0; i < 80; i++) {
-          const p = this.pts[Math.min(i, n - 1)] || { x: ball.x, y: ball.y, z: ball.z, t: now };
+          const p = this.pts[Math.min(i, n - 1)] || pb;
           const q = this.pts[Math.min(i + 1, n - 1)] || p, pr = this.pts[Math.max(i - 1, 0)] || p;
           let dx = q.x - pr.x, dz = q.z - pr.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
           const f = n > 1 ? i / (n - 1) : 0, age = clamp((now - p.t) / 0.55, 0, 1);
@@ -401,9 +402,9 @@
           const ox = -dz * off, oz = dx * off;
           P[i * 6] = p.x + px + ox; P[i * 6 + 1] = p.y; P[i * 6 + 2] = p.z + pz + oz; P[i * 6 + 3] = p.x - px + ox; P[i * 6 + 4] = p.y; P[i * 6 + 5] = p.z - pz + oz;
           let c;
-          if (T.rb) c = _c.setHSL((p.t * 1.5) % 1, 0.9, 0.6); else if (T.pal) c = palAt(T.pal, 1 - f); else c = _c.copy(cols[1]).lerp(cols[0], f);
+          if (T.rb) c = _c.setHSL((p.t * 1.5) % 1, 0.9, 0.6); else if (T.pal) c = palAt(T.pal, 1 - f, _c); else c = _c.copy(cols[1]).lerp(cols[0], f);
           let a = (1 - age) * f * 0.95; if (T.dash && (i % 4) < 2) a = 0; if (i >= n) a = 0;
-          for (const k of [0, 4]) { C[i * 8 + k] = c.r; C[i * 8 + k + 1] = c.g; C[i * 8 + k + 2] = c.b; C[i * 8 + k + 3] = a; }
+          for (let k = 0; k <= 4; k += 4) { C[i * 8 + k] = c.r; C[i * 8 + k + 1] = c.g; C[i * 8 + k + 2] = c.b; C[i * 8 + k + 3] = a; }
         }
         mesh.geometry.attributes.position.needsUpdate = true; mesh.geometry.attributes.color.needsUpdate = true;
       };
@@ -414,16 +415,20 @@
       if (pk) {
         if (this.parts.material.map !== makeTex(pk)) { this.parts.material.map = makeTex(pk); this.parts.material.needsUpdate = true; }
         this.parts.material.size = T.pks || 0.12;
-        for (let pn = 0; pn < (T.pkn || 1); pn++) if (moving && Math.random() < 0.7) this.partData.push({ x: ball.x, y: ball.y, z: ball.z, vx: (Math.random() - 0.5) * 0.6, vy: Math.random() * 0.6 + (T.up ? 0.4 : 0), vz: (Math.random() - 0.5) * 0.6, life: 0.7, c: T.rb ? new THREE.Color().setHSL(Math.random(), 0.9, 0.6) : (T.pal ? palAt(T.pal, Math.random()) : cols[Math.random() < 0.5 ? 0 : 1]) });
-        const P = this.parts.geometry.attributes.position.array, C = this.parts.geometry.attributes.color.array;
-        while (this.partData.length > 120) this.partData.shift();
-        for (let i = 0; i < 120; i++) {
-          const q = this.partData[i];
-          if (q) { q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (!T.up) q.vy -= 1.2 * dt; }
-          P[i * 3] = q ? q.x : 0; P[i * 3 + 1] = q ? q.y : -999; P[i * 3 + 2] = q ? q.z : 0;
-          const a = q ? clamp(q.life / 0.7, 0, 1) : 0; C[i * 4] = q ? q.c.r : 1; C[i * 4 + 1] = q ? q.c.g : 1; C[i * 4 + 2] = q ? q.c.b : 1; C[i * 4 + 3] = a;
+        // chispas: 120 partículas fijas que se reutilizan (ninguna se crea ni se borra durante la partida)
+        const pool = this.pool || (this.pool = Array.from({ length: 120 }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, r: 1, g: 1, b: 1 })));
+        for (let pn = 0; pn < (T.pkn || 1); pn++) if (moving && Math.random() < 0.7) {
+          const q = pool[this.pi = ((this.pi || 0) + 1) % 120];
+          q.x = ball.x; q.y = ball.y; q.z = ball.z; q.vx = (Math.random() - 0.5) * 0.6; q.vy = Math.random() * 0.6 + (T.up ? 0.4 : 0); q.vz = (Math.random() - 0.5) * 0.6; q.life = 0.7;
+          const c = T.rb ? _c.setHSL(Math.random(), 0.9, 0.6) : (T.pal ? palAt(T.pal, Math.random(), _c) : cols[Math.random() < 0.5 ? 0 : 1]); q.r = c.r; q.g = c.g; q.b = c.b;
         }
-        this.partData = this.partData.filter(q => q.life > 0);
+        const P = this.parts.geometry.attributes.position.array, C = this.parts.geometry.attributes.color.array;
+        for (let i = 0; i < 120; i++) {
+          const q = pool[i], vivo = q.life > 0;
+          if (vivo) { q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (!T.up) q.vy -= 1.2 * dt; }
+          P[i * 3] = vivo ? q.x : 0; P[i * 3 + 1] = vivo ? q.y : -999; P[i * 3 + 2] = vivo ? q.z : 0;
+          C[i * 4] = q.r; C[i * 4 + 1] = q.g; C[i * 4 + 2] = q.b; C[i * 4 + 3] = vivo ? clamp(q.life / 0.7, 0, 1) : 0;
+        }
         this.parts.geometry.attributes.position.needsUpdate = true; this.parts.geometry.attributes.color.needsUpdate = true;
       }
     }

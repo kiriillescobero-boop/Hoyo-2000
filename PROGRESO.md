@@ -35,7 +35,7 @@ Parte A
 - [-] 2.4 Planificador de los robots en un Web Worker
 - [x] 2.5 Vegetación con InstancedMesh por tipo
 - [x] 2.6 Escalado de calidad por pasos (efectos → sombra 1024 → resolución)
-- [ ] 2.7 Pools de partículas, espuma y vectores; ningún `new THREE.Mesh` en partida
+- [x] 2.7 Pools de partículas, espuma y vectores; ningún `new THREE.Mesh` en partida
 - [ ] 2.8 Panel de depuración oculto (stats + renderer.info)
 Parte B (rama `mejoras-noche-vite`)
 - [ ] 2.9 Vite + módulos ES + Three actual, carga bajo demanda, hash e inmutable

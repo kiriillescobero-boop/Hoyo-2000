@@ -1,7 +1,8 @@
   // ================================================================ entrada
   const ptr = { down: false, mode: null, lx: 0, ly: 0, sx: 0, sy: 0, id: null, baseAngle: 0 };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  function ballScreen() { const v = new THREE.Vector3(ball.x, ball.y, ball.z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }
+  const _bs = new THREE.Vector3();
+  function ballScreen() { const v = _bs.set(ball.x, ball.y, ball.z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }
   function planeHit(px, py) {
     ndc.set(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
     const o = ray.ray.origin, d = ray.ray.direction; if (Math.abs(d.y) < 1e-4) return null;
