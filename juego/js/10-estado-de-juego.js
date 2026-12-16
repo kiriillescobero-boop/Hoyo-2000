@@ -51,6 +51,31 @@
       const Bg = newBuf(), Bs = newBuf(), Bside = newBuf();
       const cF = new THREE.Color(theme.floor), cF2 = new THREE.Color(theme.floor2 || theme.floor), cSide = new THREE.Color(theme.side);
       const sideCol = wallTex === 'stone' ? new THREE.Color(theme.wall).multiplyScalar(0.92) : cSide;
+      // oclusión ambiental horneada: el suelo se oscurece junto a los muros (×0,72 en las esquinas de la casilla que tocan
+      // un muro de la propia casilla) y algo menos donde un muro solo llega a la esquina (×0,85)
+      const SIDES = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+      const hayMuro = (cell, d) => {
+        if (c.openEdges && c.openEdges.has(edgeKey(cell.i, cell.j, d))) return false;
+        const n = c.cells.get(ckey(cell.i + d[0], cell.j + d[1]));
+        if (!n || n.noFloor) return true;
+        const pa = d[0] ? [d[0] > 0 ? cell.i + 1 : cell.i, cell.j] : [cell.i, d[1] > 0 ? cell.j + 1 : cell.j], pb = d[0] ? [pa[0], pa[1] + 1] : [pa[0] + 1, pa[1]];
+        return Math.abs(heightAtPoint(cell, pa[0], pa[1]) - heightAtPoint(n, pa[0], pa[1])) > 1e-4 || Math.abs(heightAtPoint(cell, pb[0], pb[1]) - heightAtPoint(n, pb[0], pb[1])) > 1e-4;
+      };
+      const verticeMuro = new Set();      // esquinas de la rejilla donde llega algún muro
+      const murosDe = new Map();
+      for (const cell of c.cells.values()) {
+        if (cell.noFloor) continue;
+        const m = SIDES.map((d) => hayMuro(cell, d)); murosDe.set(cell, m);
+        // lado k: (0) z0 de x0 a x1 · (1) x1 de z0 a z1 · (2) z1 · (3) x0
+        const V = [[[cell.i, cell.j], [cell.i + 1, cell.j]], [[cell.i + 1, cell.j], [cell.i + 1, cell.j + 1]], [[cell.i, cell.j + 1], [cell.i + 1, cell.j + 1]], [[cell.i, cell.j], [cell.i, cell.j + 1]]];
+        for (let k = 0; k < 4; k++) if (m[k]) for (const p of V[k]) verticeMuro.add(p[0] + ',' + p[1]);
+      }
+      const aoDe = (cell) => {
+        const m = murosDe.get(cell), i = cell.i, j = cell.j;
+        // esquinas (x0,z0), (x0,z1), (x1,z1), (x1,z0) y los dos lados de la casilla que llegan a cada una
+        const E = [[i, j, 0, 3], [i, j + 1, 2, 3], [i + 1, j + 1, 1, 2], [i + 1, j, 0, 1]];
+        return E.map(([x, z, a, b]) => (m[a] || m[b]) ? 0.72 : (verticeMuro.has(x + ',' + z) ? 0.85 : 1));
+      };
       for (const cell of c.cells.values()) {
         const i = cell.i, j = cell.j;
         let top = TYPE_COL[cell.type] ? new THREE.Color(TYPE_COL[cell.type]) : (((i + j) & 1) ? cF2 : cF);
@@ -60,7 +85,7 @@
         const nb = (di, dj) => c.cells.get(ckey(i + di, j + dj));
         const same = (n, pa, pb, ha, hb) => n && Math.abs(heightAtPoint(n, pa[0], pa[1]) - ha) < 1e-4 && Math.abs(heightAtPoint(n, pb[0], pb[1]) - hb) < 1e-4 && n.type !== 'water' && cell.type !== 'water';
         const sides = [!same(nb(0, -1), [i, j], [i + 1, j], h00, h10), !same(nb(1, 0), [i + 1, j], [i + 1, j + 1], h10, h11), !same(nb(0, 1), [i + 1, j + 1], [i, j + 1], h11, h01), !same(nb(-1, 0), [i, j + 1], [i, j], h01, h00)];
-        prism(SPECIAL[cell.type] ? Bs : Bg, Bside, i, i + 1, j, j + 1, h00, h10, h01, h11, G.BASE_Y, top, sideCol, sides);
+        prism(SPECIAL[cell.type] ? Bs : Bg, Bside, i, i + 1, j, j + 1, h00, h10, h01, h11, G.BASE_Y, top, sideCol, sides, aoDe(cell));
       }
       const mg = new THREE.Mesh(track(geomFrom(Bg)), track(new THREE.MeshStandardMaterial({ map: makeTex('grass'), vertexColors: true, roughness: 0.95, metalness: 0 })));
       mg.receiveShadow = true; mg.castShadow = true; mg.userData.floor = true; courseGroup.add(mg);

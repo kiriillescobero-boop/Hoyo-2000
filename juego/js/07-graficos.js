@@ -236,17 +236,20 @@
   }
 
   // ================================================================ geometría
+  // col: un color para todo el cuadrado, o [ca, cb, cc, cd] con un color por esquina (sombra horneada en el suelo)
   function quad(B, a, b, c, d, col, out, uv) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    let v = [a, b, c, d];
-    if (nx * out[0] + ny * out[1] + nz * out[2] < 0) { v = [a, d, c, b]; nx = -nx; ny = -ny; nz = -nz; }
-    for (const p of [v[0], v[1], v[2], v[0], v[2], v[3]]) { B.P.push(p[0], p[1], p[2]); B.N.push(nx, ny, nz); B.C.push(col.r, col.g, col.b); const t = uv(p); B.U.push(t[0], t[1]); }
+    const cs = Array.isArray(col) ? col : [col, col, col, col];
+    let v = [a, b, c, d], k = [0, 1, 2, 3];
+    if (nx * out[0] + ny * out[1] + nz * out[2] < 0) { v = [a, d, c, b]; k = [0, 3, 2, 1]; nx = -nx; ny = -ny; nz = -nz; }
+    for (const q of [0, 1, 2, 0, 2, 3]) { const p = v[q], cq = cs[k[q]]; B.P.push(p[0], p[1], p[2]); B.N.push(nx, ny, nz); B.C.push(cq.r, cq.g, cq.b); const t = uv(p); B.U.push(t[0], t[1]); }
   }
   const uvTop = (p) => [p[0], p[2]], uvX = (p) => [p[2] * 1.5, p[1] * 1.5], uvZ = (p) => [p[0] * 1.5, p[1] * 1.5];
-  function prism(Btop, Bside, x0, x1, z0, z1, h00, h10, h01, h11, base, topC, sideC, sides) {
-    quad(Btop, [x0, h00, z0], [x0, h01, z1], [x1, h11, z1], [x1, h10, z0], topC, [0, 1, 0], uvTop);
+  // topAO (opcional): oscurecimiento de cada esquina de la cara de arriba, en el orden (x0,z0), (x0,z1), (x1,z1), (x1,z0)
+  function prism(Btop, Bside, x0, x1, z0, z1, h00, h10, h01, h11, base, topC, sideC, sides, topAO) {
+    quad(Btop, [x0, h00, z0], [x0, h01, z1], [x1, h11, z1], [x1, h10, z0], topAO ? topAO.map((f) => topC.clone().multiplyScalar(f)) : topC, [0, 1, 0], uvTop);
     if (!sides || sides[0]) quad(Bside, [x0, base, z0], [x1, base, z0], [x1, h10, z0], [x0, h00, z0], sideC, [0, 0, -1], uvZ);
     if (!sides || sides[1]) quad(Bside, [x1, base, z0], [x1, base, z1], [x1, h11, z1], [x1, h10, z0], sideC, [1, 0, 0], uvX);
     if (!sides || sides[2]) quad(Bside, [x1, base, z1], [x0, base, z1], [x0, h01, z1], [x1, h11, z1], sideC, [0, 0, 1], uvZ);
