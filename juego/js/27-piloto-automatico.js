@@ -187,6 +187,8 @@
     _aplastado: (ms, dx, dz) => { if (dx != null) aplastar(player, dx, dz); if (player.aplasta) player.aplasta.congelar = ms; return player.aplasta ? player.aplasta.fuera.scale.toArray() : null; },
     // pruebas: cuántos puntos tiene la guía y si es la completa (hasta el rebote) o solo la dirección
     _guia: () => ({ n: guideMesh.count, completa: guiaCompleta(), mundo: course && course.world }),
+    // pruebas: el objeto de sonido (para grabar los sonidos sin conexión y medir la música)
+    _snd: Snd,
     _temblor: () => ({ t: temblor.t, off: temblor.off.length() }),
     // pruebas: giro de la esfera de la bola y de su decoración (gorro, cara)
     _bola: () => player ? { esfera: player.ball.quaternion.toArray().map(v => +v.toFixed(4)), deco: +player.deco.rotation.y.toFixed(3), sombra: player.sombra ? { ve: player.sombra.visible, y: +player.sombra.position.y.toFixed(3), esc: +player.sombra.scale.x.toFixed(2), op: +player.sombra.material.opacity.toFixed(2), air: !!ball.air, by: +ball.y.toFixed(3) } : null, hacia: +Math.atan2(camera.position.x - ball.x, camera.position.z - ball.z).toFixed(3) } : null,

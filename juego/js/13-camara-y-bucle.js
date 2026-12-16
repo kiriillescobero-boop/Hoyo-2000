@@ -316,6 +316,7 @@
     }
     if (mode === 'online' && (state === 'play' || state === 'holed')) { net.tickPos(dt); net.tickAim(dt); }
     specFrame(dt);
+    Snd.duck(state === 'play' && ball.moving);   // la música baja mientras rueda la bola
     quitarTemblor(); updateDynamic(dt); updateCamera(dt); aplicarTemblor(dt); actualizarSombras();
     renderer.render(scene, camera);
   }
