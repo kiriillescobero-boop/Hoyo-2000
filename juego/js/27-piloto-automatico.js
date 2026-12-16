@@ -157,6 +157,8 @@
     get course() { return course; },
     auto, loadHole, loadDaily, shoot, openMissions, msClaim, get save() { return save; }, get acc() { return ACC; }, chalPick, get aim() { return { a: aim.angle, p: aim.dragPower, d: aim.dragging }; }, ballScreen, _chal: (c, n) => chalPick(c, n), _ed: { toBytes: (d) => levelToBytes(d), fromBytes: (u) => bytesToLevel(u), toCourse: (d) => edToCourse(d), test: (d) => edTest(d), verify: (d) => autoVerify(d) }, get ms() { return msEnsure(); }, get hs() { return hs; }, openCareer, openShop, openEditor, openMultiplayer, openRewards, openWheel, openSettings, startMatch, net, API,
     botPlay: (n, sk) => botPlay(careerHole(n), sk || 0.7),
+    // pruebas: desplazamiento actual de una textura animada (p. ej. las flechas de las cintas)
+    _texOffset: (n) => texCache[n] ? [texCache[n].offset.x, texCache[n].offset.y, texCache[n].wrapT === THREE.RepeatWrapping] : null,
     // pruebas: simula tiros en cualquier hoyo (sin cargarlo) y devuelve la trayectoria con todos los decimales
     _simEn(c, tiros) {
       const prev = course; course = c;

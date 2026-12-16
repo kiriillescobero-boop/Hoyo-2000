@@ -88,6 +88,7 @@
       let tex = null, rot = 0;
       if (cell.type === 'boost') { tex = 'boost'; rot = Math.atan2(-cell.bdir[0], -cell.bdir[1]); }
       else if (cell.type === 'wind') { tex = 'wind'; rot = Math.atan2(-cell.bdir[0], -cell.bdir[1]); }
+      else if (cell.type === 'belt') { tex = 'belt'; rot = Math.atan2(-cell.bdir[0], -cell.bdir[1]); const bt = makeTex('belt'); if (bt.wrapT !== THREE.RepeatWrapping) { bt.wrapS = bt.wrapT = THREE.RepeatWrapping; bt.needsUpdate = true; } }
       else if (cell.type === 'jump') tex = 'jump';
       else if (cell.type === 'spring') { tex = 'spring'; rot = Math.atan2(-cell.dir[0], -cell.dir[1]); }
       else if (cell.type === 'bridge') { tex = 'planks'; rot = Math.atan2(-cell.dir[0], -cell.dir[1]); }

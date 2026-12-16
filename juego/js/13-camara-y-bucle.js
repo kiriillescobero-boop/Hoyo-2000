@@ -46,6 +46,8 @@
     for (const o of dyn.doors) { const top = doorTop(o.b, simTime), h = Math.max(0.01, top - o.b.y0); o.m.scale.y = h; o.m.position.y = o.b.y0 + h / 2; }
     for (const o of dyn.spinners) o.grp.rotation.y = -spinnerAngle(o.s, simTime);
     updateCritters(simTime);
+    // flechas de las cintas: avanzan a la velocidad de la cinta (BELT_SPEED) hacia donde apunta cada una (la casilla mide 0,94)
+    if (texCache.belt) texCache.belt.offset.y = -((simTime * BELT_SPEED / 0.94) % 1);
     for (const o of dyn.plats) { const off = platOff(o.p, simTime); o.grp.position.x = o.bx + (o.p.axis === 'x' ? off : 0); o.grp.position.z = o.bz + (o.p.axis === 'z' ? off : 0); }
     if (!ball.moving && ball.ridePlat && state === 'play') { const off = platOff(ball.ridePlat, simTime); if (ball.ridePlat.axis === 'x') ball.x = ball.rideBase + off; else ball.z = ball.rideBase + off; }
     for (const f of dyn.flags) {
