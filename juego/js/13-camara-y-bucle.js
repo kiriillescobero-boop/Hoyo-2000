@@ -120,6 +120,7 @@
       camera.position.copy(cam.introFrom).lerp(want, e);
       camera.lookAt(lerp(cx, cam.target.x, e), lerp(cy, cam.target.y, e), lerp(cz, cam.target.z, e));
     } else { camera.position.lerp(want, state === 'play' ? 1 : k); camera.lookAt(cam.target); }
+    if (camForzada) { camera.position.set(camForzada[0], camForzada[1], camForzada[2]); camera.lookAt(camForzada[3], camForzada[4], camForzada[5]); }   // solo pruebas
     if (scene.fog) scene.fog.density = fogBase * clamp(6 / dist, 0.3, 1);
     ocultarPropsCerca(propGroups, camera.position.x, camera.position.z);
     if (skyDome) skyDome.position.set(camera.position.x, 0, camera.position.z);
@@ -199,8 +200,16 @@
     if (player) {
       if (state === 'holed') {
         holedT += dt; const t = clamp(holedT / 0.5, 0, 1);
-        player.root.position.set(lerp(ball.x, course.hole.x, t), course.hole.y + R - 0.07 - t * 0.3, lerp(ball.z, course.hole.z, t));
-        player.root.scale.setScalar(R * (1 - t * 0.85)); if (player.sombra) player.sombra.visible = false;
+        if (profCopa) {
+          // cae dentro de la copa y se queda en el fondo, a tamaño real
+          const tc = clamp(holedT / 0.35, 0, 1);
+          player.root.position.set(lerp(ball.x, course.hole.x, tc * 0.8), course.hole.y + R - 0.03 - tc * tc * (profCopa - 0.03), lerp(ball.z, course.hole.z, tc * 0.8));
+          player.root.scale.setScalar(R);
+        } else {
+          player.root.position.set(lerp(ball.x, course.hole.x, t), course.hole.y + R - 0.07 - t * 0.3, lerp(ball.z, course.hole.z, t));
+          player.root.scale.setScalar(R * (1 - t * 0.85));
+        }
+        if (player.sombra) player.sombra.visible = false;
       } else {
         const sp = Math.hypot(ball.vx, ball.vz);
         // la bola rueda: gira solo la esfera (el gorro, la cara y los accesorios van en deco y siguen mirando a la cámara)

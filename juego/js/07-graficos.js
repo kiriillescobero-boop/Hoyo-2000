@@ -259,11 +259,36 @@
   const uvTop = (p) => [p[0], p[2]], uvX = (p) => [p[2] * 1.5, p[1] * 1.5], uvZ = (p) => [p[0] * 1.5, p[1] * 1.5];
   // topAO (opcional): oscurecimiento de cada esquina de la cara de arriba, en el orden (x0,z0), (x0,z1), (x1,z1), (x1,z0)
   function prism(Btop, Bside, x0, x1, z0, z1, h00, h10, h01, h11, base, topC, sideC, sides, topAO) {
-    quad(Btop, [x0, h00, z0], [x0, h01, z1], [x1, h11, z1], [x1, h10, z0], topAO ? topAO.map((f) => topC.clone().multiplyScalar(f)) : topC, [0, 1, 0], uvTop);
+    if (Btop) quad(Btop, [x0, h00, z0], [x0, h01, z1], [x1, h11, z1], [x1, h10, z0], topAO ? topAO.map((f) => topC.clone().multiplyScalar(f)) : topC, [0, 1, 0], uvTop);
     if (!sides || sides[0]) quad(Bside, [x0, base, z0], [x1, base, z0], [x1, h10, z0], [x0, h00, z0], sideC, [0, 0, -1], uvZ);
     if (!sides || sides[1]) quad(Bside, [x1, base, z0], [x1, base, z1], [x1, h11, z1], [x1, h10, z0], sideC, [1, 0, 0], uvX);
     if (!sides || sides[2]) quad(Bside, [x1, base, z1], [x0, base, z1], [x0, h01, z1], [x1, h11, z1], sideC, [0, 0, 1], uvZ);
     if (!sides || sides[3]) quad(Bside, [x0, base, z1], [x0, base, z0], [x0, h00, z0], [x0, h01, z1], sideC, [-1, 0, 0], uvX);
+  }
+  // cara de arriba de una casilla llana con un agujero redondo (el hoyo de verdad): anillo entre la circunferencia y el
+  // borde de la casilla, con las 4 esquinas incluidas para que cada tramo del borde sea recto. ao: como topAO de prism.
+  function topConAgujero(B, x0, x1, z0, z1, h, cx, cz, r, topC, ao) {
+    const ang = [];
+    for (let k = 0; k < 40; k++) ang.push(k / 40 * TAU);
+    for (const p of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) { let a = Math.atan2(p[1] - cz, p[0] - cx); if (a < 0) a += TAU; ang.push(a); }
+    ang.sort((a, b) => a - b);
+    const borde = (a) => {
+      const dx = Math.cos(a), dz = Math.sin(a);
+      const tx = dx > 1e-9 ? (x1 - cx) / dx : (dx < -1e-9 ? (x0 - cx) / dx : Infinity), tz = dz > 1e-9 ? (z1 - cz) / dz : (dz < -1e-9 ? (z0 - cz) / dz : Infinity);
+      const t = Math.min(tx, tz); return [cx + dx * t, h, cz + dz * t];
+    };
+    const col = (p) => {
+      if (!ao) return topC;
+      const u = (p[0] - x0) / (x1 - x0), v = (p[2] - z0) / (z1 - z0);
+      const f = ao[0] * (1 - u) * (1 - v) + ao[1] * (1 - u) * v + ao[2] * u * v + ao[3] * u * (1 - v);
+      return topC.clone().multiplyScalar(f);
+    };
+    for (let k = 0; k < ang.length; k++) {
+      const a = ang[k], b = ang[(k + 1) % ang.length];
+      if (Math.abs(b - a) < 1e-6) continue;
+      const ia = [cx + Math.cos(a) * r, h, cz + Math.sin(a) * r], ib = [cx + Math.cos(b) * r, h, cz + Math.sin(b) * r], oa = borde(a), ob = borde(b);
+      quad(B, ia, ib, ob, oa, [col(ia), col(ib), col(ob), col(oa)], [0, 1, 0], uvTop);
+    }
   }
   // prisma con chaflán de b unidades en las aristas de arriba (muros): los lados suben hasta h − b, la cara de arriba
   // se mete b hacia dentro y cuatro caras a 45° unen las dos. Las esquinas quedan cerradas (inglete).

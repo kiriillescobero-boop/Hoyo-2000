@@ -23,3 +23,4 @@ Una línea por decisión, con el motivo.
 - Deslizamiento con μ = 0,25 (y nunca por debajo de 1,1× la rodadura de la superficie, para que en arena o barro no recorra más que antes); la rodadura se recalcula para que la distancia total en llano sea la misma (comprobado: idéntica en llano).
 - Rebote de muros por material del mundo (madera 0,65, piedra 0,55, metal/neón 0,82, hielo 0,7). Con piedra el piloto automático necesita ~11 % más golpes (87 → 97 en 20 hoyos de muestra): es el cambio de sensación pedido; los pares no se tocan porque las tablas se hicieron con el predictor geométrico (ver PENDIENTES 3.11).
 - `?fisica=1` en la dirección juega la carrera con la física 1, para comparar.
+- 3.3: el hoyo de verdad solo se recorta si la casilla de la copa es llana y la copa cabe entera en ella; si no, se mantiene la calcomanía (no cambia la física). La bola cae al fondo a tamaño real en vez de encogerse.

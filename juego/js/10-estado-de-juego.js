@@ -4,6 +4,8 @@
   const disposables = [];
   const track = (o) => { disposables.push(o); return o; };
   let player = null;
+  let camForzada = null;              // [x,y,z, mira x,y,z]: cámara fija para las capturas de prueba
+  let celdaCopa = null, profCopa = 0;   // casilla del hoyo con agujero de verdad y profundidad de la copa (0 = calcomanía)
   let aimMesh, guideMesh, dashRing, flagGroup, signSprite, splashes = [];
   let state = 'menu';          // menu | play | holed | result | spectate
   let mode = 'career';         // career | daily | match | online | test | preview
@@ -143,6 +145,13 @@
         const E = [[i, j, 0, 3], [i, j + 1, 2, 3], [i + 1, j + 1, 1, 2], [i + 1, j, 0, 1]];
         return E.map(([x, z, a, b]) => (m[a] || m[b]) ? 0.72 : (verticeMuro.has(x + ',' + z) ? 0.85 : 1));
       };
+      // el hoyo de verdad: la casilla de la copa se dibuja con un agujero redondo si es llana y la copa cabe entera
+      celdaCopa = null;
+      {
+        const hc = c.cells.get(ckey(Math.floor(c.hole.x), Math.floor(c.hole.z))), r = G.HOLE_R + 0.004;
+        if (hc && !hc.noFloor && hc.type !== 'water' && hc.h0 === hc.h1 && Math.abs(heightAtPoint(hc, c.hole.x, c.hole.z) - c.hole.y) < 1e-3 &&
+          c.hole.x - r > hc.i && c.hole.x + r < hc.i + 1 && c.hole.z - r > hc.j && c.hole.z + r < hc.j + 1 && c.hole.y - G.BASE_Y > 0.2) celdaCopa = hc;
+      }
       for (const cell of c.cells.values()) {
         const i = cell.i, j = cell.j;
         let top = TYPE_COL[cell.type] ? new THREE.Color(TYPE_COL[cell.type]) : (((i + j) & 1) ? cF2 : cF);
@@ -152,7 +161,9 @@
         const nb = (di, dj) => c.cells.get(ckey(i + di, j + dj));
         const same = (n, pa, pb, ha, hb) => n && Math.abs(heightAtPoint(n, pa[0], pa[1]) - ha) < 1e-4 && Math.abs(heightAtPoint(n, pb[0], pb[1]) - hb) < 1e-4 && n.type !== 'water' && cell.type !== 'water';
         const sides = [!same(nb(0, -1), [i, j], [i + 1, j], h00, h10), !same(nb(1, 0), [i + 1, j], [i + 1, j + 1], h10, h11), !same(nb(0, 1), [i + 1, j + 1], [i, j + 1], h11, h01), !same(nb(-1, 0), [i, j + 1], [i, j], h01, h00)];
-        prism(cell.type === 'ice' ? Bi : (SPECIAL[cell.type] ? Bs : Bg), Bside, i, i + 1, j, j + 1, h00, h10, h01, h11, G.BASE_Y, top, sideCol, sides, aoDe(cell));
+        const Btop = cell.type === 'ice' ? Bi : (SPECIAL[cell.type] ? Bs : Bg);
+        if (cell === celdaCopa) { topConAgujero(Btop, i, i + 1, j, j + 1, h00, c.hole.x, c.hole.z, G.HOLE_R, top, aoDe(cell)); prism(null, Bside, i, i + 1, j, j + 1, h00, h10, h01, h11, G.BASE_Y, top, sideCol, sides); }
+        else prism(Btop, Bside, i, i + 1, j, j + 1, h00, h10, h01, h11, G.BASE_Y, top, sideCol, sides, aoDe(cell));
       }
       // galones sutiles en las casillas con pendiente: indican hacia dónde cae la bola y se desplazan cuesta abajo
       {
@@ -218,9 +229,26 @@
       if (cell.type === 'traps') for (const o of TRAP_OFFS) { const m = new THREE.Mesh(geo('plane', 0.26, 0.26), overlayMat('trap')); m.rotation.x = -Math.PI / 2; m.position.set(cell.i + 0.5 + o[0], cell.h0 + 0.006, cell.j + 0.5 + o[1]); courseGroup.add(m); }
     }
     { const s = c.start; const m = new THREE.Mesh(geo('plane', 1, 1), overlayMat('startShade')); m.rotation.x = -Math.PI / 2; m.position.set(Math.floor(s.x) + 0.5, s.y + 0.004, Math.floor(s.z) + 0.5); courseGroup.add(m); }
-    const cup = new THREE.Mesh(geo('plane', G.HOLE_R * 2 / 0.92, G.HOLE_R * 2 / 0.92), overlayMat('cup')); cup.rotation.x = -Math.PI / 2; cup.position.set(c.hole.x, c.hole.y + 0.006, c.hole.z); courseGroup.add(cup);
+    if (celdaCopa) {
+      // copa: cilindro abierto metálico por dentro, banda blanca arriba, fondo oscuro
+      const prof = Math.min(0.25, c.hole.y - G.BASE_Y - 0.02); profCopa = prof;
+      const copa = new THREE.Group(); copa.position.set(c.hole.x, c.hole.y, c.hole.z);
+      const gCil = (r, a) => { const g = track(new THREE.CylinderGeometry(r, r, a, 40, 1, true)); g.translate(0, -a / 2, 0); return g; };
+      // oclusión horneada en la pared: clara arriba y casi negra en el fondo
+      const gp = gCil(G.HOLE_R, prof), pp = gp.attributes.position, cols = new Float32Array(pp.count * 3);
+      for (let k = 0; k < pp.count; k++) { const f = 1 - Math.pow(-pp.getY(k) / prof, 0.6) * 0.88; cols[k * 3] = cols[k * 3 + 1] = cols[k * 3 + 2] = f; }
+      gp.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      const pared = new THREE.Mesh(gp, track(new THREE.MeshStandardMaterial({ color: '#a7adb3', vertexColors: true, roughness: 0.42, metalness: 0.75, envMapIntensity: 0.35, side: THREE.BackSide }))); pared.receiveShadow = true; copa.add(pared);
+      const banda = new THREE.Mesh(gCil(G.HOLE_R - 0.0015, 0.03), stdMat('#f4f4f2', { roughness: 0.5, side: THREE.BackSide })); banda.receiveShadow = true; copa.add(banda);
+      const fondo = new THREE.Mesh(geo('circle', G.HOLE_R), stdMat('#0d0e10', { roughness: 0.9 })); fondo.rotation.x = -Math.PI / 2; fondo.position.y = -prof + 0.002; fondo.receiveShadow = true; copa.add(fondo);
+      courseGroup.add(copa);
+    } else {
+      profCopa = 0;
+      const cup = new THREE.Mesh(geo('plane', G.HOLE_R * 2 / 0.92, G.HOLE_R * 2 / 0.92), overlayMat('cup')); cup.rotation.x = -Math.PI / 2; cup.position.set(c.hole.x, c.hole.y + 0.006, c.hole.z); courseGroup.add(cup);
+    }
     flagGroup = new THREE.Group();
     const pole = new THREE.Mesh(geo('cyl', 0.014, 0.016, 1.1), stdMat('#f0f0f0', { roughness: 0.25, metalness: 1 })); pole.position.y = 0.55; pole.castShadow = true; flagGroup.add(pole);
+    if (profCopa) { const pb = new THREE.Mesh(geo('cyl', 0.014, 0.014, profCopa), pole.material); pb.position.y = -profCopa / 2; flagGroup.add(pb); }
     for (let k = 0; k < 5; k++) { const st = new THREE.Mesh(geo('cyl', 0.017, 0.017, 0.11), stdMat('#e53935')); st.position.y = 0.11 + k * 0.22; flagGroup.add(st); }
     const flagGeo = track(new THREE.PlaneGeometry(0.42, 0.26, 12, 4)); flagGeo.translate(0.21, 0, 0);
     const ft = track(flagTex(c.inCampo || c.n || 1));

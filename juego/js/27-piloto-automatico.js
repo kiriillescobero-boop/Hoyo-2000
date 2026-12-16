@@ -183,6 +183,7 @@
     _espuma: () => { for (let k = 0; k < 6; k++) splash(k, 0, 0, k % 2); return splashes.length; },
     _generateDaily: (d) => generateDaily(d),
     _consts: () => ({ MIN_SPEED, MAX_SPEED, HOLE_R: G.HOLE_R, R }),
+    _camara: (v) => { camForzada = v || null; return course ? { hoyo: [course.hole.x, course.hole.y, course.hole.z], copa: profCopa, bola: [ball.x, ball.y, ball.z] } : null; },
     _render: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geoms: i.memory.geometries, texs: i.memory.textures, programs: (i.programs || []).length, sombras: renderer.shadowMap.enabled, pasesSombra: renderer.__pasesSombra || 0, frames: i.render.frame }; },
     // pruebas: trauma y desplazamiento del temblor de cámara
     // pruebas: dónde se dibuja la bola y dónde está de verdad
