@@ -188,6 +188,7 @@
       pos.needsUpdate = true; f.mesh.geometry.computeVertexNormals();
     }
     for (let q = bumperFlash.length - 1; q >= 0; q--) { const f = bumperFlash[q]; f.t -= dt; if (f.t <= 0) { f.b.mesh.material = stdMat('#e53935', { roughness: 0.35 }); bumperFlash.splice(q, 1); } }
+    actualizarParticulas(dt);
     for (let q = splashes.length - 1; q >= 0; q--) { const s = splashes[q]; s.t += dt; const sc = 0.3 + s.t * 1.8; s.m.scale.set(sc, sc, sc); s.m.material.opacity = clamp(1 - s.t / 0.9, 0, 1); if (s.t > 0.9) { s.m.visible = false; s.on = false; splashes.splice(q, 1); } }
     if (flagGroup) {
       const dx = ball.x - course.hole.x, dz = ball.z - course.hole.z, dd = Math.hypot(dx, dz);

@@ -13,6 +13,7 @@
     if (!ball.ridePlat && cellAt(ball.x, ball.z)) ball.safe = { x: ball.x, y: ball.y, z: ball.z };
     ball.ridePlat = null;
     aplastar(player, dx, dz); if (!byBot) soltarPotencia(power);
+    efectoGolpe(ball.x, ball.y - R, ball.z, dx, dz, power);
     strokes++; clockOn = true; updateHUD(); Snd.hit(power); if (!byBot) { Haptic.golpe(power); pausaSalida(power); if (power > 0.8) sacudir(0.35 + (power - 0.8) / 0.2 * 0.35); } hs.strokeWall = false; msEv('shots');
     aim.dragging = false; aimMesh.visible = false; guideMesh.count = 0;
     aim.angle = Math.atan2(dx, dz);
@@ -33,6 +34,7 @@
     if (!e.m.parent) scene.add(e.m);
     e.m.material.color.setHex(dark ? 0x554433 : 0xffffff); e.m.position.set(x, y + 0.02, z); e.m.visible = true; e.t = 0; e.on = true;
     if (!splashes.includes(e)) splashes.push(e);
+    if (!dark) efectoAgua(x, y, z);
   }
   function hazard(kind) {
     if (botDrv.on) botSay(pick(BOT_SAY.water));
@@ -51,7 +53,8 @@
     ball.moving = false; ball.vx = ball.vy = ball.vz = 0; Snd.setRoll(0);
     state = 'holed'; holedT = 0; clockOn = false; Snd.hole(); Haptic.hoyo();
     if (auto.on) auto.holed(strokes);
-    if (strokes === 1) toast('⭐ ¡HOYO EN UNO!', 2200);
+    efectoConfeti(course.hole.x, course.hole.y, course.hole.z);
+    if (strokes === 1) { toast('⭐ ¡HOYO EN UNO!', 2200); efectoFuegos(course.hole.x, course.hole.y, course.hole.z); }
     if (botDrv.on) { botSay(pick(strokes === 1 ? BOT_SAY.hio : BOT_SAY.hole)); botDrv.showAim = false; }
     const tok = holeToken;
     setTimeout(() => { if (tok === holeToken && state === 'holed') finishHole(false); }, 1000);

@@ -184,6 +184,7 @@
     _generateDaily: (d) => generateDaily(d),
     _consts: () => ({ MIN_SPEED, MAX_SPEED, HOLE_R: G.HOLE_R, R }),
     _camara: (v) => { camForzada = v || null; return course ? { hoyo: [course.hole.x, course.hole.y, course.hole.z], copa: profCopa, bola: [ball.x, ball.y, ball.z] } : null; },
+    _efecto: (n) => { const h = course.hole; if (n === 'confeti') efectoConfeti(h.x, h.y, h.z); else if (n === 'fuegos') efectoFuegos(h.x, h.y, h.z); else if (n === 'agua') efectoAgua(h.x, h.y, h.z); else if (n === 'golpe') efectoGolpe(h.x + 0.5, h.y, h.z + 0.5, 1, 0, 0.8); else if (n === 'esquirlas') efectoEsquirlas(h.x, h.y, h.z, 6); return PART ? Object.keys(PART).map((k) => k + ':' + PART[k].n).join(' ') : ''; },
     _render: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geoms: i.memory.geometries, texs: i.memory.textures, programs: (i.programs || []).length, sombras: renderer.shadowMap.enabled, pasesSombra: renderer.__pasesSombra || 0, frames: i.render.frame }; },
     // pruebas: trauma y desplazamiento del temblor de cámara
     // pruebas: dónde se dibuja la bola y dónde está de verdad
