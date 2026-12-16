@@ -19,7 +19,7 @@
         icon = `<img class="ph" src="${ph}" style="width:78%;height:78%;object-fit:contain;pointer-events:none"><canvas data-thumb="${esc(th.k)}" width="144" height="144" style="display:none;height:92%;width:auto;aspect-ratio:1/1;max-width:100%;pointer-events:none"></canvas>`;
         if (th.url) setTimeout(() => { const cv = b.querySelector('canvas[data-thumb]'); if (cv) showThumb(cv, th.url); }, 0);
       }
-      b.innerHTML = `${icon}${it.ex ? '<span class="exb">✨</span>' : ''}${has ? (it.id === eqId ? '<span class="own">✅</span>' : '') : (it.ex ? '<span class="price">🔒 Misiones</span>' : `<span class="price"><span class="coin"></span>${it.price >= 10000 ? (it.price / 1000).toLocaleString('es-ES') + ' mil' : it.price.toLocaleString('es-ES')}</span>`)}`;
+      b.innerHTML = `${icon}${it.ex ? '<span class="exb">' + ico('brillo') + '</span>' : ''}${has ? (it.id === eqId ? '<span class="own">' + ico('equipado') + '</span>' : '') : (it.ex ? '<span class="price">' + ico('candado') + ' Misiones</span>' : `<span class="price"><span class="coin"></span>${it.price >= 10000 ? (it.price / 1000).toLocaleString('es-ES') + ' mil' : it.price.toLocaleString('es-ES')}</span>`)}`;
       b.title = it.name;
       b.onmouseenter = () => { $('#shopTitle').textContent = it.name + (has ? '' : (it.ex ? ' · exclusivo de misiones' : ` · ${it.price.toLocaleString('es-ES')}`)); };
       b.onclick = () => {

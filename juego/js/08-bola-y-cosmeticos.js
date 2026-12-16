@@ -379,24 +379,84 @@
     root.scale.setScalar(r);
     return { root, ball, deco, hat, acc };
   }
-  // miniaturas 3D de la tienda: la bola tal como quedaría con ese objeto puesto
-  let thumbR = null, thumbScene = null, thumbCam = null, thumbBusy = false;
+  // miniaturas 3D de la tienda: la bola tal como quedaría con ese objeto puesto.
+  // Se dibujan con el renderer principal (un solo contexto WebGL) en un WebGLRenderTarget de 144×144: primero la
+  // escena en coma flotante y luego una pasada que aplica el mismo tono ACES y sRGB que la pantalla. Los píxeles se
+  // leen sin bloquear la GPU (búfer de píxeles + fence de WebGL 2) y se guardan en IndexedDB para la próxima vez.
+  // Solo se dibujan fuera de la partida, por lotes de ~8 ms por fotograma.
+  const THUMB = 144, THUMB_V = 'm1';
+  let thumbScene = null, thumbCam = null, thumbBusy = false, thumbRT = null, thumbOut = null, thumbQuad = null;
   const thumbCache = {}, thumbQueue = [], thumbWait = {};
+  const thumbDB = (() => {
+    let db = null;
+    const abrir = () => db || (db = new Promise((ok) => {
+      try { const r = indexedDB.open('hoyo2000-miniaturas', 1); r.onupgradeneeded = () => r.result.createObjectStore('m'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); }
+    }));
+    const op = (modo, fn) => abrir().then(d => new Promise((ok) => { if (!d) return ok(null); try { const tx = d.transaction('m', modo), q = fn(tx.objectStore('m')); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch (e) { ok(null); } }));
+    return { leer: (k) => op('readonly', st => st.get(THUMB_V + k)), guardar: (k, v) => op('readwrite', st => st.put(v, THUMB_V + k)) };
+  })();
   function thumbFor(cos) {
     const k = JSON.stringify(cos);
     if (thumbCache[k]) return { k, url: thumbCache[k] };
-    if (!thumbWait[k]) { thumbWait[k] = 1; thumbQueue.push({ k, cos }); runThumbs(); }
+    if (!thumbWait[k]) {
+      thumbWait[k] = 1;
+      thumbDB.leer(k).then(blob => {
+        if (blob && typeof createImageBitmap === 'function') return createImageBitmap(blob).then(bm => { thumbListo(k, bm); }, () => { thumbQueue.push({ k, cos }); runThumbs(); });
+        thumbQueue.push({ k, cos }); runThumbs();
+      });
+    }
     return { k, url: null };
   }
-  function renderThumb(cos) {
-    if (!thumbR) {
-      thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-      thumbR.setPixelRatio(1); thumbR.setSize(144, 144, false);
-      thumbR.outputColorSpace = THREE.SRGBColorSpace; thumbR.toneMapping = THREE.ACESFilmicToneMapping; thumbR.toneMappingExposure = 1.05;
-      thumbScene = new THREE.Scene(); thumbScene.add(new THREE.HemisphereLight(0xffffff, 0x8899cc, 1.4));
-      const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(3, 5, 6); thumbScene.add(sun);
-      thumbCam = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
-    }
+  function thumbListo(k, img) {
+    thumbCache[k] = img; delete thumbWait[k];
+    if (img) document.querySelectorAll('canvas[data-thumb]').forEach(cv => { if (cv.dataset.thumb === k) showThumb(cv, img); });
+  }
+  function thumbPrep() {
+    if (thumbRT) return;
+    thumbRT = new THREE.WebGLRenderTarget(THUMB, THUMB, { type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 ? 4 : 0 });
+    thumbOut = new THREE.WebGLRenderTarget(THUMB, THUMB);
+    thumbScene = new THREE.Scene(); thumbScene.add(new THREE.HemisphereLight(0xffffff, 0x8899cc, 1.4));
+    const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(3, 5, 6); thumbScene.add(sun);
+    thumbCam = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
+    // pasada de tono: ACES (el ajuste de Narkowicz que usa three) y sRGB, conservando la transparencia
+    const m = new THREE.ShaderMaterial({
+      uniforms: { t: { value: thumbRT.texture }, e: { value: 1.05 } }, depthTest: false, depthWrite: false,
+      vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: [
+        'uniform sampler2D t; uniform float e; varying vec2 u;',
+        'vec3 rrt(vec3 v){ vec3 a = v*(v+0.0245786)-0.000090537; vec3 b = v*(0.983729*v+0.4329510)+0.238081; return a/b; }',
+        'vec3 aces(vec3 c){ const mat3 I = mat3(0.59719,0.07600,0.02840, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777);',
+        ' const mat3 O = mat3(1.60475,-0.10208,-0.00327, -0.53108,1.10813,-0.07276, -0.07367,-0.00605,1.07602);',
+        ' c *= e/0.6; c = I*c; c = rrt(c); c = O*c; return clamp(c,0.0,1.0); }',
+        'vec3 srgb(vec3 c){ return mix(c*12.92, pow(c, vec3(0.41666))*1.055-0.055, step(vec3(0.0031308), c)); }',
+        'void main(){ vec4 c = texture2D(t, u); vec3 rgb = c.a > 0.0 ? c.rgb / max(c.a, 1e-4) : vec3(0.0); gl_FragColor = vec4(srgb(aces(rgb)), c.a); }'
+      ].join('\n')
+    });
+    thumbQuad = { scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; thumbQuad.scene.add(q);
+  }
+  // lee el destino de 8 bits sin parar la GPU: búfer PIXEL_PACK y fence (WebGL 2); si no hay, lectura normal
+  function leerThumb(fin) {
+    const gl = renderer.getContext(), n = THUMB * THUMB * 4;
+    if (!renderer.capabilities.isWebGL2 || !gl.fenceSync) { const px = new Uint8Array(n); renderer.readRenderTargetPixels(thumbOut, 0, 0, THUMB, THUMB, px); fin(px); return; }
+    const fb = renderer.properties.get(thumbOut).__webglFramebuffer, buf = gl.createBuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf); gl.bufferData(gl.PIXEL_PACK_BUFFER, n, gl.STREAM_READ);
+    gl.readPixels(0, 0, THUMB, THUMB, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    renderer.setRenderTarget(null);   // deja el estado interno de three coherente con el framebuffer enlazado
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+    const esperar = () => {
+      const r = gl.clientWaitSync(sync, 0, 0);
+      if (r === gl.TIMEOUT_EXPIRED) { setTimeout(esperar, 4); return; }
+      gl.deleteSync(sync); const px = new Uint8Array(n);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, px); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(buf);
+      fin(px);
+    };
+    setTimeout(esperar, 0);
+  }
+  function renderThumb(cos, fin) {
+    thumbPrep();
     // gorros: solo el modelo 3D del gorro · pinturas: solo la bola pintada
     let m;
     if (cos.only === 'acc') { const g = buildAcc(cos.id), b = new THREE.Mesh(BALL_GEO, stdMat('#f5f5f5', { roughness: 0.5 })); const root = new THREE.Group(); root.add(b); root.add(g); root.rotation.set(0.1, 0.45, 0); m = { root, ball: null, hat: g }; }
@@ -405,25 +465,38 @@
     thumbScene.add(m.root);
     m.root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(m.root);
-    if (box.isEmpty()) { thumbScene.remove(m.root); return ''; }
+    if (box.isEmpty()) { thumbScene.remove(m.root); fin(null); return; }
     const cy = (box.min.y + box.max.y) / 2, half = Math.max(box.max.y - box.min.y, box.max.x - box.min.x, box.max.z - box.min.z) * 0.5 * 1.06;
     const d = half / Math.tan(17 * Math.PI / 180) + 0.3;
     const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2; thumbCam.position.set(cx + d * 0.18, cy + d * 0.2, cz + d); thumbCam.lookAt(cx, cy, cz);
-    thumbR.render(thumbScene, thumbCam);
-    const cv = document.createElement('canvas'); cv.width = cv.height = 144; cv.getContext('2d').drawImage(thumbR.domElement, 0, 0);
+    const prevRT = renderer.getRenderTarget(), prevSh = renderer.shadowMap.enabled, cc = renderer.getClearAlpha();
+    renderer.shadowMap.enabled = false; renderer.setClearAlpha(0);
+    renderer.setRenderTarget(thumbRT); renderer.clear(); renderer.render(thumbScene, thumbCam);
+    renderer.setRenderTarget(thumbOut); renderer.clear(); renderer.render(thumbQuad.scene, thumbQuad.cam);
+    renderer.shadowMap.enabled = prevSh; renderer.setClearAlpha(cc);
     thumbScene.remove(m.root); if (m.ball) disposeBallModel(m);
-    return cv;
+    leerThumb((px) => {
+      renderer.setRenderTarget(prevRT);
+      const cv = document.createElement('canvas'); cv.width = cv.height = THUMB; const c = cv.getContext('2d'), img = c.createImageData(THUMB, THUMB);
+      for (let y = 0; y < THUMB; y++) img.data.set(px.subarray((THUMB - 1 - y) * THUMB * 4, (THUMB - y) * THUMB * 4), y * THUMB * 4);   // WebGL lee de abajo arriba
+      c.putImageData(img, 0, 0); fin(cv);
+    });
   }
   function showThumb(cv, src) { cv.getContext('2d').drawImage(src, 0, 0); cv.style.display = ''; cv.classList.add('t3d'); const ph = cv.previousElementSibling; if (ph && ph.classList.contains('ph')) ph.style.display = 'none'; }
   function runThumbs() {
     if (thumbBusy) return; thumbBusy = true;
     const step = () => {
-      const t0 = performance.now();
-      while (thumbQueue.length && performance.now() - t0 < 24) {
-        const q = thumbQueue.shift(); let url = '';
-        try { url = renderThumb(q.cos); } catch (e) { url = ''; }
-        thumbCache[q.k] = url; delete thumbWait[q.k];
-        if (url) document.querySelectorAll('canvas[data-thumb]').forEach(cv => { if (cv.dataset.thumb === q.k) showThumb(cv, url); });
+      // nunca durante la partida: se espera a estar en un menú
+      if (typeof state !== 'undefined' && (state === 'play' || state === 'spectate')) { setTimeout(() => requestAnimationFrame(step), 500); return; }
+      const t0 = performance.now(); let pend = 0;
+      while (thumbQueue.length && performance.now() - t0 < 8) {
+        const q = thumbQueue.shift(); pend++;
+        try {
+          renderThumb(q.cos, (cv) => {
+            thumbListo(q.k, cv || '');
+            if (cv && cv.toBlob) cv.toBlob(b => { if (b) thumbDB.guardar(q.k, b); }, 'image/png');
+          });
+        } catch (e) { thumbListo(q.k, ''); }
       }
       if (thumbQueue.length) requestAnimationFrame(step); else thumbBusy = false;
     };

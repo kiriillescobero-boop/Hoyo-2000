@@ -33,7 +33,8 @@ const I = {
   menos: 'minus', seleccion: 'selection', copiar: 'copy', pegar: 'clipboard', girar: 'arrows-clockwise', reflejar: 'flip-horizontal',
   rectangulo: 'rectangle', linea: 'line-segment', montana: 'mountains', capas: 'stack', aviso: 'warning', salir: 'sign-out',
   confeti: 'confetti', fuego: 'fire', rayo: 'lightning', ojo: 'eye', reiniciar: 'arrow-counter-clockwise', toque: 'hand-tap',
-  goma: 'eraser', cubo: 'cube', instalar: 'download-simple', cuadro: 'square', circulo: 'circle', tendencia: 'trend-up', escudo: 'shield-check'
+  goma: 'eraser', cubo: 'cube', instalar: 'download-simple', cuadro: 'square', circulo: 'circle', tendencia: 'trend-up', escudo: 'shield-check',
+  gorra: 'baseball-cap', cara: 'smiley', gafas: 'sunglasses', paleta: 'palette', estela: 'wave-sine', equipado: 'check-circle'
 };
 let js = '  // ================================================================ iconos SVG (generado por herramientas/generar-recursos.js)\n';
 js += '  // Phosphor Icons (MIT, https://phosphoricons.com), variante rellena. ico(nombre, clase) devuelve el SVG como texto.\n  const ICONS = {\n';
