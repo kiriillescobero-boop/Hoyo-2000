@@ -271,9 +271,47 @@
     return (paintTexCache[p.id] = canvasTex(cv));
   }
   function paintOf(cos) { const p = PAINTS.find(x => x.id === cos.paint); return (!p || p.custom) ? { id: 'custom', col: cos.color || '#f5f5f5' } : p; }
+  // mapa de normales de los hoyuelos (512 px), se dibuja una sola vez y lo comparten todas las bolas.
+  // Los hoyuelos se reparten por la esfera con una espiral de Fibonacci, así no se apelotonan en los polos.
+  let dimpleTex = null;
+  function dimpleNormalMap() {
+    if (dimpleTex) return dimpleTex;
+    const W = 512, H = 512, N = 340, a = 0.088, k = 0.65;
+    const pts = [];
+    for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + 0.5) / N, rr = Math.sqrt(1 - y * y), f = i * 2.399963229728653; pts.push([-Math.cos(f) * rr, y, Math.sin(f) * rr]); }
+    pts.sort((p, q) => p[1] - q[1]);
+    const ys = pts.map(p => p[1]), cosA = Math.cos(a);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d'), img = c.createImageData(W, H), d = img.data;
+    for (let j = 0; j < H; j++) {
+      const th = Math.PI * (j + 0.5) / H, st = Math.sin(th), ct = Math.cos(th);
+      // solo miran los hoyuelos cuya altura está a menos de un radio de esta fila
+      let lo = 0, hi = N; const ymin = ct - a; while (lo < hi) { const m = (lo + hi) >> 1; if (ys[m] < ymin) lo = m + 1; else hi = m; }
+      for (let i = 0; i < W; i++) {
+        const ph = 2 * Math.PI * (i + 0.5) / W, sp = Math.sin(ph), cp = Math.cos(ph);
+        const px = -cp * st, py = ct, pz = sp * st;
+        let best = null, bd = cosA;
+        for (let q = lo; q < N && ys[q] <= ct + a; q++) { const P = pts[q], dt = P[0] * px + P[1] * py + P[2] * pz; if (dt > bd) { bd = dt; best = P; } }
+        let nx = 0, ny = 0;
+        if (best) {
+          // vector desde el centro del hoyuelo al punto, en la base este (u) / norte (v) de la textura
+          const r = Math.acos(Math.min(1, bd)), vx = px - best[0], vy = py - best[1], vz = pz - best[2];
+          const e = vx * sp + vz * cp, n = vx * cp * ct + vy * st - vz * sp * ct, l = Math.hypot(e, n) || 1;
+          const t = k * (r / a);  // el borde inclina más que el fondo: cuenco
+          nx = -e / l * t; ny = -n / l * t;
+        }
+        const nz = 1 / Math.sqrt(1 + nx * nx + ny * ny), o = (j * W + i) * 4;
+        d[o] = (nx * nz * 0.5 + 0.5) * 255; d[o + 1] = (ny * nz * 0.5 + 0.5) * 255; d[o + 2] = (nz * 0.5 + 0.5) * 255; d[o + 3] = 255;
+      }
+    }
+    c.putImageData(img, 0, 0);
+    dimpleTex = new THREE.CanvasTexture(cv); dimpleTex.colorSpace = THREE.NoColorSpace; dimpleTex.anisotropy = 4;
+    return dimpleTex;
+  }
   function ballMaterial(cos) {
     const p = paintOf(cos), map = paintTexture(p);
-    const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(map ? '#ffffff' : p.col), map: map || null, roughness: p.r != null ? p.r : 0.32, metalness: p.m || 0.05, bumpMap: makeTex('ball'), bumpScale: p.m ? 0.01 : 0.03 });
+    // barniz de pelota de golf: capa transparente brillante encima de la pintura
+    const m = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(map ? '#ffffff' : p.col), map: map || null, roughness: p.r != null ? p.r : 0.32, metalness: p.m || 0.05, normalMap: dimpleNormalMap(), normalScale: new THREE.Vector2(p.m ? 0.4 : 1, p.m ? 0.4 : 1), clearcoat: 1, clearcoatRoughness: 0.12 });
     if (p.em) { m.emissive = new THREE.Color(map ? '#ffffff' : p.col); m.emissiveMap = map || null; m.emissiveIntensity = p.em * (map ? 0.9 : 0.5); }
     return m;
   }
