@@ -25,3 +25,4 @@ Una línea por decisión, con el motivo.
 - `?fisica=1` en la dirección juega la carrera con la física 1, para comparar.
 - 3.3: el hoyo de verdad solo se recorta si la casilla de la copa es llana y la copa cabe entera en ella; si no, se mantiene la calcomanía (no cambia la física). La bola cae al fondo a tamaño real en vez de encogerse.
 - 3.5: las partículas usan su propio generador de azar (xorshift) y no Math.random, para no alterar la secuencia de los robots; las esquirlas se enganchan a Snd.wall en vez de tocar la física; con calidad reducida (paso ≥1) se quitan briznas, polvo y esquirlas, y el confeti y los fuegos se reducen con prefers-reduced-motion.
+- 3.2: las franjas van a lo largo de cada segmento y alternan con la posición lateral (como un cortacésped real); los hoyos sin dirección de segmento (editor, comunidad) conservan el damero.

@@ -290,6 +290,19 @@
       quad(B, ia, ib, ob, oa, [col(ia), col(ib), col(ob), col(oa)], [0, 1, 0], uvTop);
     }
   }
+  // franjas de cortacésped: la hierba cortada hacia ti se ve más clara y la cortada hacia el otro lado más oscura,
+  // así que el brillo de cada franja depende de dot(dirección de la vista, dirección del corte) y se invierte al
+  // girar la cámara. aFranja = (dirección x, dirección z, ±1 según la pasada; 0 = sin franjas)
+  function franjasCesped(m) {
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aFranja;\nvarying vec3 vFranja;\nvarying vec3 vMundoF;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFranja = aFranja;\nvMundoF = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFranja;\nvarying vec3 vMundoF;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n{ vec2 vv = cameraPosition.xz - vMundoF.xz; float lv = length(vv); float dF = lv > 1e-3 ? dot(vv / lv, vFranja.xy) : 0.0; diffuseColor.rgb *= 1.0 + 0.11 * dF * vFranja.z; }');
+    };
+    m.customProgramCacheKey = () => 'franjas';
+    return m;
+  }
   // prisma con chaflán de b unidades en las aristas de arriba (muros): los lados suben hasta h − b, la cara de arriba
   // se mete b hacia dentro y cuatro caras a 45° unen las dos. Las esquinas quedan cerradas (inglete).
   function prismChaflan(Btop, Bside, x0, x1, z0, z1, h00, h10, h01, h11, base, topC, sideC, b) {

@@ -147,6 +147,7 @@
       };
       // el hoyo de verdad: la casilla de la copa se dibuja con un agujero redondo si es llana y la copa cabe entera
       celdaCopa = null;
+      const Fg = [];   // por vértice del césped: dirección del segmento (x, z) y signo de la franja
       {
         const hc = c.cells.get(ckey(Math.floor(c.hole.x), Math.floor(c.hole.z))), r = G.HOLE_R + 0.004;
         if (hc && !hc.noFloor && hc.type !== 'water' && hc.h0 === hc.h1 && Math.abs(heightAtPoint(hc, c.hole.x, c.hole.z) - c.hole.y) < 1e-3 &&
@@ -154,16 +155,20 @@
       }
       for (const cell of c.cells.values()) {
         const i = cell.i, j = cell.j;
-        let top = TYPE_COL[cell.type] ? new THREE.Color(TYPE_COL[cell.type]) : (((i + j) & 1) ? cF2 : cF);
+        // franjas de cortacésped: a lo largo del segmento, alternando con la posición lateral (cell.off); sin
+        // dirección (hoyos del editor), el damero de siempre
+        const franja = cell.dir && cell.off != null && !TYPE_COL[cell.type] ? ((cell.off & 1) ? 1 : -1) : 0;
+        let top = TYPE_COL[cell.type] ? new THREE.Color(TYPE_COL[cell.type]) : (franja ? cF.clone().lerp(cF2, franja > 0 ? 0.32 : 0.68) : (((i + j) & 1) ? cF2 : cF));
         if (cell.type === 'tele' || cell.type === 'teleout') top = cF.clone().multiplyScalar(0.85);
         let h00 = heightAtPoint(cell, i, j), h10 = heightAtPoint(cell, i + 1, j), h01 = heightAtPoint(cell, i, j + 1), h11 = heightAtPoint(cell, i + 1, j + 1);
         if (cell.type === 'water') { h00 -= 0.06; h10 -= 0.06; h01 -= 0.06; h11 -= 0.06; }
         const nb = (di, dj) => c.cells.get(ckey(i + di, j + dj));
         const same = (n, pa, pb, ha, hb) => n && Math.abs(heightAtPoint(n, pa[0], pa[1]) - ha) < 1e-4 && Math.abs(heightAtPoint(n, pb[0], pb[1]) - hb) < 1e-4 && n.type !== 'water' && cell.type !== 'water';
         const sides = [!same(nb(0, -1), [i, j], [i + 1, j], h00, h10), !same(nb(1, 0), [i + 1, j], [i + 1, j + 1], h10, h11), !same(nb(0, 1), [i + 1, j + 1], [i, j + 1], h11, h01), !same(nb(-1, 0), [i, j + 1], [i, j], h01, h00)];
-        const Btop = cell.type === 'ice' ? Bi : (SPECIAL[cell.type] ? Bs : Bg);
+        const Btop = cell.type === 'ice' ? Bi : (SPECIAL[cell.type] ? Bs : Bg), antes = Bg.P.length / 3;
         if (cell === celdaCopa) { topConAgujero(Btop, i, i + 1, j, j + 1, h00, c.hole.x, c.hole.z, G.HOLE_R, top, aoDe(cell)); prism(null, Bside, i, i + 1, j, j + 1, h00, h10, h01, h11, G.BASE_Y, top, sideCol, sides); }
         else prism(Btop, Bside, i, i + 1, j, j + 1, h00, h10, h01, h11, G.BASE_Y, top, sideCol, sides, aoDe(cell));
+        for (let q = antes; q < Bg.P.length / 3; q++) Fg.push(franja ? cell.dir[0] : 0, franja ? cell.dir[1] : 0, franja);
       }
       // galones sutiles en las casillas con pendiente: indican hacia dónde cae la bola y se desplazan cuesta abajo
       {
@@ -182,7 +187,8 @@
           mv.renderOrder = 2; courseGroup.add(mv);
         }
       }
-      const mg = new THREE.Mesh(track(geomFrom(Bg)), track(new THREE.MeshStandardMaterial({ map: makeTex('grass'), vertexColors: true, roughness: 0.95, metalness: 0 })));
+      const gG = geomFrom(Bg); gG.setAttribute('aFranja', new THREE.Float32BufferAttribute(Fg, 3));
+      const mg = new THREE.Mesh(track(gG), track(franjasCesped(new THREE.MeshStandardMaterial({ map: makeTex('grass'), vertexColors: true, roughness: 0.95, metalness: 0 }))));
       mg.receiveShadow = true; mg.castShadow = true; mg.userData.floor = true; courseGroup.add(mg);
       if (Bs.P.length) { const ms = new THREE.Mesh(track(geomFrom(Bs)), track(new THREE.MeshStandardMaterial({ map: makeTex('fine'), vertexColors: true, roughness: 0.9 }))); ms.receiveShadow = true; ms.userData.floor = true; courseGroup.add(ms); }
       if (Bi.P.length) { const mi = new THREE.Mesh(track(geomFrom(Bi)), track(new THREE.MeshStandardMaterial({ map: makeTex('fine'), vertexColors: true, roughness: SUPERFICIE.ice.roughness }))); mi.receiveShadow = true; mi.userData.floor = true; courseGroup.add(mi); }

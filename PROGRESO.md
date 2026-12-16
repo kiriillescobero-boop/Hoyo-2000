@@ -44,7 +44,7 @@ Parte B (rama `mejoras-noche-vite`)
 
 ## Bloque 3 · Gráficos, física y audio
 - [ ] 3.1 Texturas PBR (albedo, normal, rugosidad) por material
-- [ ] 3.2 Franjas de cortacésped según la vista
+- [x] 3.2 Franjas de cortacésped según la vista
 - [x] 3.3 Hoyo con geometría real (recorte, cilindro metálico, anillo blanco, fondo oscuro)
 - [ ] 3.4 Posprocesado en una pasada (SMAA, AO, bloom selectivo, viñeta, LUT por bioma)
 - [x] 3.5 Partículas con pools de InstancedMesh (briznas, polvo, agua, esquirlas, confeti, fuegos)
