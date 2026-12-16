@@ -32,9 +32,14 @@
       if (f <= 1) return 1 + Math.hypot(s.x - course.hole.x, s.z - course.hole.z) * 0.02;
       return 1 + f / 6;
     },
-    sim(from, ang, pow, t0) {
+    // estado de una bola recién golpeada; lo comparten sim, trace y la guía de trayectoria
+    tiro(from, ang, pow) {
       const st = { x: from.x, y: from.y, z: from.z, vx: 0, vy: 0, vz: 0, air: false, teleCd: 0, jumpCell: null, movingTime: 0, inHole: false, surface: 'grass' };
       const sp = MIN_SPEED + pow * (MAX_SPEED - MIN_SPEED); st.vx = Math.sin(ang) * sp; st.vz = Math.cos(ang) * sp;
+      return st;
+    },
+    sim(from, ang, pow, t0) {
+      const st = this.tiro(from, ang, pow);
       const dt = 1 / 120; let ev = null;
       for (let k = 0; k < 14 * 120; k++) {
         ev = integrate(st, dt, t0 + k * dt, false);
@@ -118,10 +123,26 @@
     }
   };
   auto.trace = function (from, ang, pow, t0) {
-    const st = { x: from.x, y: from.y, z: from.z, vx: 0, vy: 0, vz: 0, air: false, teleCd: 0, jumpCell: null, movingTime: 0, inHole: false, surface: 'grass' };
-    const sp = MIN_SPEED + pow * (MAX_SPEED - MIN_SPEED); st.vx = Math.sin(ang) * sp; st.vz = Math.cos(ang) * sp; const out = [];
+    const st = this.tiro(from, ang, pow), out = [];
     for (let k = 0; k < 14 * 120; k++) { const ev = integrate(st, 1 / 120, t0 + k / 120, false); if (k % 12 === 0) out.push([+st.x.toFixed(2), +st.y.toFixed(2), +st.z.toFixed(2)]); if (ev) { out.push(ev); break; } if (!st.air && Math.hypot(st.vx, st.vz) < 0.05) break; }
     return out;
+  };
+  // Guía de trayectoria: la misma simulación que usan sim y trace (pasos de 1/120 s, sin efectos: no suena, no
+  // cuenta muros ni empuja a otras bolas). Devuelve la posición en cada paso durante «seg» segundos. Con hastaRebote
+  // se corta en el primer rebote (la velocidad cambia de dirección más de 25° de golpe).
+  auto.recorrido = function (from, ang, pow, t0, seg, hastaRebote) {
+    const st = this.tiro(from, ang, pow), pts = [[st.x, st.y, st.z]], N = Math.round(seg * 120), cos25 = Math.cos(25 * Math.PI / 180);
+    let rebote = false;
+    for (let k = 0; k < N; k++) {
+      const vx = st.vx, vz = st.vz, v0 = Math.hypot(vx, vz);
+      const ev = integrate(st, 1 / 120, t0 + k / 120, false);
+      pts.push([st.x, st.y, st.z]);
+      if (ev) break;
+      const v1 = Math.hypot(st.vx, st.vz);
+      if (hastaRebote && v0 > 0.2 && v1 > 0.01 && (vx * st.vx + vz * st.vz) / (v0 * v1) < cos25) { rebote = true; break; }
+      if (!st.air && v1 < 0.05) break;
+    }
+    return { pts, rebote };
   };
   auto.simGame = function (n, seedT) {
     const prevC = course; if (n) { course = careerHole(n); } this.buildField();
@@ -164,6 +185,8 @@
     _salida: () => { const v = posVisual(new THREE.Vector3()); return [v.x, v.z, ball.x, ball.z]; },
     // pruebas: congela el achatado de la bola en un instante (ms desde el golpe), o null para soltarlo
     _aplastado: (ms, dx, dz) => { if (dx != null) aplastar(player, dx, dz); if (player.aplasta) player.aplasta.congelar = ms; return player.aplasta ? player.aplasta.fuera.scale.toArray() : null; },
+    // pruebas: cuántos puntos tiene la guía y si es la completa (hasta el rebote) o solo la dirección
+    _guia: () => ({ n: guideMesh.count, completa: guiaCompleta(), mundo: course && course.world }),
     _temblor: () => ({ t: temblor.t, off: temblor.off.length() }),
     // pruebas: giro de la esfera de la bola y de su decoración (gorro, cara)
     _bola: () => player ? { esfera: player.ball.quaternion.toArray().map(v => +v.toFixed(4)), deco: +player.deco.rotation.y.toFixed(3), sombra: player.sombra ? { ve: player.sombra.visible, y: +player.sombra.position.y.toFixed(3), esc: +player.sombra.scale.x.toFixed(2), op: +player.sombra.material.opacity.toFixed(2), air: !!ball.air, by: +ball.y.toFixed(3) } : null, hacia: +Math.atan2(camera.position.x - ball.x, camera.position.z - ball.z).toFixed(3) } : null,

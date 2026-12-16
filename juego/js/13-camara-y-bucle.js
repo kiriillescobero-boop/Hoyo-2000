@@ -126,6 +126,31 @@
   // elementos de la interfaz que se tocan en cada fotograma: se buscan una sola vez
   const UI = {}; const ui = (id) => UI[id] || (UI[id] = document.getElementById(id));
   const _aimCol = new THREE.Color();
+  // ---------------------------------------------------------------- guía de trayectoria
+  // Mientras se apunta, simula 0,6 s del tiro con la simulación de los robots y reparte los 40 puntos a lo largo del
+  // recorrido, cada vez más transparentes. En los mundos 1 a 5 (y en el diario y los hoyos de la comunidad, que no
+  // tienen mundo) la guía llega hasta el primer rebote; del mundo 6 en adelante solo marca la dirección.
+  const GUIA_SEG = 0.6, GUIA_N = 40, GUIA_DIR = 1.2;
+  function guiaCompleta() { const w = course && course.world; return !w || w <= 5; }
+  function dibujarGuia(power) {
+    let pts;
+    if (guiaCompleta()) pts = auto.recorrido(ball, aim.angle, power, simTime, GUIA_SEG, true).pts;
+    else { const dx = Math.sin(aim.angle), dz = Math.cos(aim.angle); pts = [[ball.x, ball.y, ball.z], [ball.x + dx * GUIA_DIR, ball.y, ball.z + dz * GUIA_DIR]]; }
+    // longitud acumulada del recorrido, para repartir los puntos a la misma distancia unos de otros
+    const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
+    const total = L[L.length - 1], paso = Math.max(total / GUIA_N, 0.07), n = Math.min(GUIA_N, Math.floor(total / paso));
+    const alpha = guideMesh.geometry.attributes.aAlpha;
+    let j = 1;
+    for (let k = 0; k < n; k++) {
+      const d = (k + 1) * paso; while (j < L.length - 1 && L[j] < d) j++;
+      const a = pts[j - 1], b = pts[j], f = L[j] > L[j - 1] ? (d - L[j - 1]) / (L[j] - L[j - 1]) : 0;
+      _p.set(lerp(a[0], b[0], f), lerp(a[1], b[1], f) - R * 0.45, lerp(a[2], b[2], f));
+      _s.setScalar(1.7 - 0.6 * k / GUIA_N); _m.compose(_p, _q.identity(), _s); guideMesh.setMatrixAt(k, _m);
+      alpha.array[k] = 1 - 0.92 * k / Math.max(1, n - 1);
+    }
+    _s.setScalar(1);
+    guideMesh.count = n; guideMesh.visible = n > 0; guideMesh.instanceMatrix.needsUpdate = true; alpha.needsUpdate = true;
+  }
   const _axis = new THREE.Vector3(), _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _v = new THREE.Vector3();
   function updateDynamic(dt) {
     if (!course) return;
@@ -182,12 +207,7 @@
       aimMesh.material.color.copy(_aimCol.setHSL(lerp(0.33, 0.0, power), 0.95, 0.6));
       const pct = Math.round(power * 100);
       if (UI._pct !== pct) { UI._pct = pct; ui('power').classList.add('show'); ui('powerFill').style.width = pct + '%'; ui('powerPct').textContent = pct + '%'; }
-      if (aim.dirty && false) {
-        computeGuide(power); aim.dirty = false;
-        let n = 0; for (const pt of guidePts) { if (n >= 40) break; _p.set(pt[0], pt[1], pt[2]); _m.compose(_p, _q, _s); guideMesh.setMatrixAt(n++, _m); }
-        guideMesh.count = n; guideMesh.instanceMatrix.needsUpdate = true;
-      }
-      guideMesh.visible = false;
+      dibujarGuia(power);
     } else { aimMesh.visible = false; guideMesh.count = 0; if (UI._pct !== -1) { UI._pct = -1; ui('power').classList.remove('show'); } }
     const oa = ui('offArrow');
     if (state === 'play' && course && cam.intro <= 0 && !(cam.vuelo > 0)) {

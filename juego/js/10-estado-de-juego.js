@@ -299,8 +299,16 @@
     if (!aimMesh) {
       aimMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 1), new THREE.MeshBasicMaterial({ map: makeTex('aim'), transparent: true, depthWrite: false, opacity: 0.9 }));
       aimMesh.rotation.order = 'YXZ'; aimMesh.visible = false; scene.add(aimMesh);
-      guideMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }), 40);
-      guideMesh.count = 0; guideMesh.frustumCulled = false; scene.add(guideMesh);
+      // puntos de la guía: cada uno lleva su propia opacidad (atributo aAlpha), del 85 % al primero hasta casi 0 al último
+      const gm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false });
+      gm.onBeforeCompile = (sh) => {
+        sh.vertexShader = 'attribute float aAlpha;\nvarying float vAlpha;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vAlpha = aAlpha;');
+        sh.fragmentShader = 'varying float vAlpha;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.a *= vAlpha;');
+      };
+      const gg = new THREE.SphereGeometry(0.03, 8, 6);
+      gg.setAttribute('aAlpha', new THREE.InstancedBufferAttribute(new Float32Array(40).fill(1), 1));
+      guideMesh = new THREE.InstancedMesh(gg, gm, 40);
+      guideMesh.count = 0; guideMesh.frustumCulled = false; guideMesh.renderOrder = 6; scene.add(guideMesh);
       dashRing = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ map: makeTex('dash'), transparent: true, depthWrite: false })); dashRing.rotation.x = -Math.PI / 2; scene.add(dashRing);
     }
     rebuildPlayer();

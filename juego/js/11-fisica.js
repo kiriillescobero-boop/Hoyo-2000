@@ -366,14 +366,6 @@
     }
     return { s, ev };
   }
-  const guidePts = [];
-  function computeGuide(power) {
-    guidePts.length = 0;
-    const s = { x: ball.x, y: ball.y, z: ball.z, vx: 0, vy: 0, vz: 0, air: false, teleCd: 0, jumpCell: null, movingTime: 0, inHole: false };
-    const sp = MIN_SPEED + power * (MAX_SPEED - MIN_SPEED); s.vx = Math.sin(aim.angle) * sp; s.vz = Math.cos(aim.angle) * sp;
-    const dt = 1 / 90;
-    for (let k = 0; k < 100; k++) { const ev = integrate(s, dt, simTime + k * dt, false); if (k % 4 === 3) guidePts.push([s.x, s.y, s.z]); if (ev) break; if (Math.hypot(s.vx, s.vz) < 0.15 && !s.air) break; }
-  }
 
   // ================================================================ estela
   const trail = {
