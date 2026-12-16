@@ -9,6 +9,9 @@ herramientas/trozos/cierra-script.txt
 herramientas/trozos/salto.txt
 herramientas/trozos/abre-script.txt
 juego/js/00-generacion-hoyos.js
+juego/js/00b-progresion.js
+juego/js/00c-progresion-tablas.js
+juego/js/00d-progresion-carrera.js
 juego/js/01-inicio-motor.js
 juego/js/02-hoyos-carrera-editados.js
 juego/js/03-catalogo-cosmeticos.js
@@ -20,6 +23,7 @@ juego/js/08-bola-y-cosmeticos.js
 juego/js/08b-accesorios.js
 juego/js/09-decoracion.js
 juego/js/10-estado-de-juego.js
+juego/js/11b-fisica-mundos.js
 juego/js/11-fisica.js
 juego/js/12-golpes-y-eventos.js
 juego/js/13-camara-y-bucle.js

@@ -157,6 +157,19 @@
     get course() { return course; },
     auto, loadHole, loadDaily, shoot, openMissions, msClaim, get save() { return save; }, get acc() { return ACC; }, chalPick, get aim() { return { a: aim.angle, p: aim.dragPower, d: aim.dragging }; }, ballScreen, _chal: (c, n) => chalPick(c, n), _ed: { toBytes: (d) => levelToBytes(d), fromBytes: (u) => bytesToLevel(u), toCourse: (d) => edToCourse(d), test: (d) => edTest(d), verify: (d) => autoVerify(d) }, get ms() { return msEnsure(); }, get hs() { return hs; }, openCareer, openShop, openEditor, openMultiplayer, openRewards, openWheel, openSettings, startMatch, net, API,
     botPlay: (n, sk) => botPlay(careerHole(n), sk || 0.7),
+    // pruebas: simula tiros en cualquier hoyo (sin cargarlo) y devuelve la trayectoria con todos los decimales
+    _simEn(c, tiros) {
+      const prev = course; course = c;
+      try {
+        return tiros.map(([x, y, z, ang, pow, t0]) => {
+          const st = { x, y, z, vx: 0, vy: 0, vz: 0, air: false, teleCd: 0, jumpCell: null, movingTime: 0, inHole: false, surface: 'grass' };
+          const sp = MIN_SPEED + pow * (MAX_SPEED - MIN_SPEED); st.vx = Math.sin(ang) * sp; st.vz = Math.cos(ang) * sp;
+          const pts = []; let ev = null;
+          for (let k = 0; k < 14 * 120; k++) { ev = integrate(st, 1 / 120, t0 + k / 120, false); if (k % 30 === 0) pts.push([st.x, st.y, st.z]); if (ev) break; if (!st.air && Math.hypot(st.vx, st.vz) < 0.05) break; }
+          return { ev, pts, fin: [st.x, st.y, st.z, st.vx, st.vy, st.vz] };
+        });
+      } finally { course = prev; }
+    },
     camino: (n) => !!pathPoints(careerHole(n)),
     estado: () => ({ state, mode, strokes, simTime, ball: Object.assign({}, ball), hoyo: course && course.n, par: course && course.par, aim: Object.assign({}, aim), coins: save.coins, ghosts: ghosts.size, room: net.room, spec: spec.id, bot: botDrv.on ? { phase: botDrv.phase, aim: botDrv.showAim, fast: botDrv.fast } : null })
   };

@@ -123,7 +123,6 @@
   // por la gravedad y vuelve a bajar, sin cambiar de carril.
   // - Si llega arriba sin velocidad suficiente (la pista deja de sujetarla), se suelta y cae.
   // - Si se para antes de la mitad, vuelve hacia atrás por donde entró.
-  const LOOP_G = 9.8 * 0.72;          // la misma gravedad que en las rampas
   // la pista del looping es un carril más estrecho que el camino y se desplaza de lado mientras da la vuelta
   // (entra por un lado y sale por el otro, como los de verdad). loopLane() da su ancho y cuánto se desplaza.
   function loopLane(cr) { const W = cr.W || 1, lane = Math.min(1, 0.45 + 0.25 * W); return { lane, shift: Math.max(0.3, W - lane - 0.1) }; }
@@ -131,7 +130,7 @@
   function loopLaneC(cr, u) { const L = loopLane(cr); return -L.shift / 2 + L.shift * u; }
   function loopStep(s, dt) {
     const L = s.loop, cr = L.cr, fx = cr.fx * L.dir, fz = cr.fz * L.dir;
-    L.v -= (LOOP_G * Math.sin(L.th) + 0.5 * Math.sign(L.v)) * dt;     // gravedad a lo largo de la pista + rozamiento
+    L.v -= (PHYS.slope * Math.sin(L.th) + 0.5 * Math.sign(L.v)) * dt;     // gravedad a lo largo de la pista + rozamiento
     L.th += L.v / cr.r * dt;
     // la bola se va metiendo en el carril al empezar a subir y sigue el desplazamiento lateral de la pista
     const th = L.th, u = L.dir > 0 ? th / (2 * Math.PI) : 1 - th / (2 * Math.PI), k = Math.min(1, th / 0.8), kk = k * k * (3 - 2 * k);
@@ -152,7 +151,7 @@
     s.x = cr.x + ox + fx * cr.r * Math.sin(th); s.z = cr.z + oz + fz * cr.r * Math.sin(th); s.y = cr.y + R + cr.r * (1 - Math.cos(th));
     s.vx = fx * vh; s.vz = fz * vh; s.vy = vy;
     // ¿la pista todavía empuja la bola? (en la parte de arriba hace falta ir rápido)
-    if (L.v * L.v / cr.r + LOOP_G * Math.cos(th) < 0) { s.loop = null; s.air = true; }
+    if (L.v * L.v / cr.r + PHYS.slope * Math.cos(th) < 0) { s.loop = null; s.air = true; }
     return null;
   }
   function checkLoopEntry(s, ox, oz) {
@@ -242,6 +241,7 @@
   }
   const _wb = { x0: 0, x1: 0, z0: 0, z1: 0, y0: 0, y1: 0 };
   function integrate(s, dt, t, live) {
+    PHYS = (course && course.phys) || PHYS_V1;     // física del hoyo que se simula (bots y piloto automático simulan otros hoyos)
     if (s.loop) return loopStep(s, dt);
     let c = cellAt(s.x, s.z), pl = null;
     if (!c && course.plats && course.plats.length) { const p = platAt(s.x, s.z, t); if (p && s.y - R >= p.y - 0.12) { pl = p; c = p.cell || (p.cell = { type: 'plat', h0: p.y, h1: p.y, dir: [0, 1], i: -9999, j: -9999 }); } }
@@ -251,10 +251,10 @@
     const hdx = s.x - course.hole.x, hdz = s.z - course.hole.z;
     const inside = c && (hdx * hdx + hdz * hdz) < G.HOLE_R * G.HOLE_R && Math.abs(hf - course.hole.y) < 1e-3 && s.y - (hf + R) < 0.25;
     s.inHole = !!inside;
-    if (inside) { s.air = true; s.vy -= 9.8 * dt; s.y += s.vy * dt; s.surface = 'cup'; }
+    if (inside) { s.air = true; s.vy -= PHYS.g * dt; s.y += s.vy * dt; s.surface = 'cup'; }
     else if (c && s.y - R <= hf + 0.04 && s.vy <= 0.001) { onFloor = true; s.y = hf + R; s.vy = 0; s.air = false; }
     else {
-      s.air = true; s.vy -= 9.8 * dt; s.y += s.vy * dt;
+      s.air = true; s.vy -= PHYS.g * dt; s.y += s.vy * dt;
       if (c && s.y - R <= hf) { s.y = hf + R; if (s.vy < -1.3) { s.vy = -s.vy * 0.33; if (live) Snd.noise(0.05, clamp(-s.vy * 0.1, 0.05, 0.25), 800); } else { s.vy = 0; onFloor = true; s.air = false; } }
       if (!c) {
         if (oceanY > -900 && s.y < oceanY + R) return 'agua';
@@ -276,19 +276,20 @@
       if (c.type === 'pit') { const px = c.i + 0.5 - s.x, pz = c.j + 0.5 - s.z; if (px * px + pz * pz < 0.33 * 0.33) return 'agua'; }
       if (c.type === 'traps') { const sp = Math.hypot(s.vx, s.vz); for (const o of TRAP_OFFS) { const px = c.i + 0.5 + o[0] - s.x, pz = c.j + 0.5 + o[1] - s.z; if (px * px + pz * pz < 0.105 * 0.105 && sp < 4.5) return 'trampa'; } }
       const gr = gradAt(c), sloped = gr[0] !== 0 || gr[1] !== 0;
-      if (sloped) { s.vx -= 9.8 * 0.72 * gr[0] * dt; s.vz -= 9.8 * 0.72 * gr[1] * dt; }
-      const mu = sloped ? 0.9 : (FRICTION[c.type] || 2.7);
+      if (sloped) { s.vx -= PHYS.slope * gr[0] * dt; s.vz -= PHYS.slope * gr[1] * dt; }
+      const mu = (sloped ? 0.9 : (PHYS.surf[c.type] || FRICTION[c.type] || 2.7)) * PHYS.fric;
       const pv = pl ? platVel(pl, t) : null;
       if (pv) { s.vx -= pv[0]; s.vz -= pv[1]; }
       const sp = Math.hypot(s.vx, s.vz);
       if (sp > 0) { const dec = (mu + 0.09 * sp) * dt; if (dec >= sp) { s.vx = 0; s.vz = 0; } else { const k = (sp - dec) / sp; s.vx *= k; s.vz *= k; } }
       if (pv) { s.vx += pv[0]; s.vz += pv[1]; }
       if (c.type === 'boost') { s.vx += c.bdir[0] * 9 * dt; s.vz += c.bdir[1] * 9 * dt; }
+      else if (c.type === 'belt' || c.type === 'mud') surfaceExtra(s, c, dt);
       else if (c.type === 'wind') { s.vx += c.bdir[0] * 3.2 * dt; s.vz += c.bdir[1] * 3.2 * dt; }
-      else if (c.type === 'jump') { if (s.jumpCell !== c && (s.vx * c.dir[0] + s.vz * c.dir[1]) > 0.4) { s.jumpCell = c; s.vy = 3.7; s.y += 0.02; s.air = true; onFloor = false; if (live) { Snd.jump(); msEv('jumps'); } } }
+      else if (c.type === 'jump') { if (s.jumpCell !== c && (s.vx * c.dir[0] + s.vz * c.dir[1]) > 0.4) { s.jumpCell = c; s.vy = 3.7 * PHYS.jump; s.y += 0.02; s.air = true; onFloor = false; if (live) { Snd.jump(); msEv('jumps'); } } }
       else if (c.type === 'spring') {
         if (s.jumpCell !== c) {
-          s.jumpCell = c; s.vy = c.spring; s.y += 0.02; s.air = true; onFloor = false;
+          s.jumpCell = c; s.vy = c.spring * PHYS.jump; s.y += 0.02; s.air = true; onFloor = false;
           const al = s.vx * c.dir[0] + s.vz * c.dir[1]; if (al < 1.7) { s.vx += c.dir[0] * (1.7 - al); s.vz += c.dir[1] * (1.7 - al); }
           if (live) { Snd.jump(); msEv('springs'); }
         }
@@ -319,7 +320,7 @@
         const t = w.axis === 'x' ? (s.z - w.z0) / (w.z1 - w.z0) : (s.x - w.x0) / (w.x1 - w.x0);
         _wb.x0 = w.x0; _wb.x1 = w.x1; _wb.z0 = w.z0; _wb.z1 = w.z1; _wb.y0 = w.y0; _wb.y1 = w.tA + (w.tB - w.tA) * clamp(t, 0, 1); wb = _wb;
       }
-      collideBox(s, wb, 0.74, null, live);
+      collideBox(s, wb, 0.74 * PHYS.wallE, null, live);
       if (!s.escaped && s.air && s.y - R > wb.y1 - 0.02 && s.x > wb.x0 - R && s.x < wb.x1 + R && s.z > wb.z0 - R && s.z < wb.z1 + R) s.escaped = true;
     }
     for (const b of course.blocks) {
@@ -327,6 +328,7 @@
       else if (b.mover) collideBox(s, moverBox(b, t), 0.7, moverVel(b, t), live);
       else collideBox(s, b, b.kind === 'crate' ? 0.55 : 0.7, null, live);
     }
+    { const fe = fieldForces(s, dt, t); if (fe) return fe; }
     for (const b of course.bumpers) if (collideCyl(s, b.x, b.z, b.r, b.y, 0.9, 1.1) && live) { Snd.bumper(); flashBumper(b); msEv('bumps'); }
     for (const sp of course.spinners) collideSpinner(s, sp, t, live);
     collideCritters(s, t, live);

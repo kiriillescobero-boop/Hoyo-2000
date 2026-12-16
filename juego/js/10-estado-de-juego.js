@@ -12,10 +12,10 @@
   const cam = { yaw: 0, pitch: 0.5, dist: 4.4, mode: 'follow', free: false, target: new THREE.Vector3(), orbit: 0, intro: 0, introFrom: new THREE.Vector3() };
   const aim = { angle: 0, power: 0.5, dragging: false, dragPower: 0, dirty: true };
   const MAX_SPEED = 8.6, MIN_SPEED = 1.0;
-  const FRICTION = { grass: 2.7, sand: 7.5, ice: 0.5, boost: 2.0, wind: 2.5, jump: 2.4, tele: 2.7, teleout: 2.7, water: 2.7, pit: 2.7, traps: 2.7, bridge: 2.9, spring: 2.4, plat: 2.8 };
+  const FRICTION = { mud: 10, belt: 0.4, grass: 2.7, sand: 7.5, ice: 0.5, boost: 2.0, wind: 2.5, jump: 2.4, tele: 2.7, teleout: 2.7, water: 2.7, pit: 2.7, traps: 2.7, bridge: 2.9, spring: 2.4, plat: 2.8 };
   const R = G.BALL_R;
-  const TYPE_COL = { sand: '#e8cf92', ice: '#e3f5ff', water: '#2f8fd8', jump: '#ffb04a', bridge: '#b9844b', spring: '#8be36a' };
-  const SPECIAL = { sand: 1, ice: 1, water: 1, jump: 1, tele: 1, teleout: 1, bridge: 1, spring: 1 };
+  const TYPE_COL = { mud: '#6d4c2f', belt: '#5b6470', sand: '#e8cf92', ice: '#e3f5ff', water: '#2f8fd8', jump: '#ffb04a', bridge: '#b9844b', spring: '#8be36a' };
+  const SPECIAL = { mud: 1, belt: 1, sand: 1, ice: 1, water: 1, jump: 1, tele: 1, teleout: 1, bridge: 1, spring: 1 };
   const TRAP_OFFS = [[-0.24, -0.22], [0.24, 0.02], [-0.06, 0.28]];
   let oceanY = G.BASE_Y - 0.22, groundY = -999;
 
@@ -30,6 +30,7 @@
   function buildCourse(c) {
     disposeCourse();
     course = c;
+    setPhysicsFor(c);
     const theme = c.theme;
     courseGroup = new THREE.Group();
     const cx = (c.bounds.x0 + c.bounds.x1) / 2, cz = (c.bounds.z0 + c.bounds.z1) / 2;
@@ -190,6 +191,7 @@
     }
     propGroups = [];
     if (theme.env !== 'ocean') for (const p of c.props) { const pg = buildProp(p); propGroups.push(pg); courseGroup.add(pg); }
+    buildFieldMeshes(c, courseGroup, () => simTime);
     scene.add(courseGroup);
 
     if (!aimMesh) {
