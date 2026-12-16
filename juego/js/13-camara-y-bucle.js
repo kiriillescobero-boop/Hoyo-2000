@@ -1,4 +1,18 @@
   // ================================================================ cámara y bucle
+  // presentación de un mundo nuevo: la cámara recorre el hoyo de la salida al hoyo en VUELO_S segundos (solo es imagen: no toca la física)
+  const VUELO_S = 3;
+  function rutaVuelo(c) {
+    const pts = [[c.start.x, c.start.y, c.start.z]];
+    for (const s of (c.segs || []).slice(1)) { const k = ckey(s.start[0], s.start[1]), q = c.cells.get(k); pts.push([s.start[0] + 0.5, q ? q.h0 : c.start.y, s.start[1] + 0.5]); }
+    pts.push([c.hole.x, c.hole.y, c.hole.z]);
+    const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][2] - pts[i - 1][2]));
+    return { pts, L, total: L[L.length - 1] || 1 };
+  }
+  function puntoRuta(r, f) {
+    const d = clamp(f, 0, 1) * r.total; let i = 1; while (i < r.L.length - 1 && r.L[i] < d) i++;
+    const a = r.pts[i - 1], b = r.pts[i], u = r.L[i] > r.L[i - 1] ? (d - r.L[i - 1]) / (r.L[i] - r.L[i - 1]) : 0;
+    return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
+  }
   function updateCamera(dt) {
     const c = course; if (!c) return;
     const cx = (c.bounds.x0 + c.bounds.x1) / 2, cz = (c.bounds.z0 + c.bounds.z1) / 2;
@@ -25,9 +39,18 @@
     }
     cam.target.x = lerp(cam.target.x, tx, k); cam.target.y = lerp(cam.target.y, ty, k); cam.target.z = lerp(cam.target.z, tz, k);
     const want = new THREE.Vector3(cam.target.x + Math.sin(yaw) * Math.cos(pitch) * dist, cam.target.y + Math.sin(pitch) * dist, cam.target.z + Math.cos(yaw) * Math.cos(pitch) * dist);
-    if (cam.intro > 0) {
+    if (cam.vuelo > 0 && cam.vueloRuta) {
+      cam.vuelo = Math.max(0, (cam.vueloFin - performance.now()) / 1000);   // 3 s de reloj real, aunque el ordenador vaya lento
+      const f = 1 - cam.vuelo / VUELO_S, e = f * f * (3 - 2 * f), r = cam.vueloRuta;
+      const p = puntoRuta(r, e), q = puntoRuta(r, Math.min(1, e + 0.15)), alto = 2.6 + Math.min(6, r.total * 0.08);
+      const dx = q[0] - p[0], dz = q[2] - p[2], l = Math.hypot(dx, dz) || 1;
+      camera.position.set(p[0] - dx / l * 2.2, Math.max(p[1], q[1]) + alto, p[2] - dz / l * 2.2);
+      camera.lookAt(q[0], q[1], q[2]);
+      // al terminar, la cámara baja suave hasta la bola
+      if (cam.vuelo <= 0) { cam.introFrom.copy(camera.position); cam.intro = cam.introDur = 1.2; cam.target.set(ball.x, ball.y, ball.z); for (const [fn, ms] of (cam.trasVuelo || [])) setTimeout(fn, ms); cam.trasVuelo = []; }
+    } else if (cam.intro > 0) {
       cam.intro = Math.max(0, cam.intro - dt);
-      const f = 1 - cam.intro / 2.2, e = f * f * (3 - 2 * f);
+      const f = 1 - cam.intro / (cam.introDur || 2.2), e = f * f * (3 - 2 * f);
       camera.position.copy(cam.introFrom).lerp(want, e);
       camera.lookAt(lerp(cx, cam.target.x, e), lerp(cy, cam.target.y, e), lerp(cz, cam.target.z, e));
     } else { camera.position.lerp(want, state === 'play' ? 1 : k); camera.lookAt(cam.target); }
@@ -99,7 +122,7 @@
       guideMesh.visible = false;
     } else { aimMesh.visible = false; guideMesh.count = 0; if (UI._pct !== -1) { UI._pct = -1; ui('power').classList.remove('show'); } }
     const oa = ui('offArrow');
-    if (state === 'play' && course && cam.intro <= 0) {
+    if (state === 'play' && course && cam.intro <= 0 && !(cam.vuelo > 0)) {
       _v.set(course.hole.x, course.hole.y + 0.6, course.hole.z).project(camera);
       const W = innerWidth, H = innerHeight, behind = _v.z > 1;
       let sx = (_v.x + 1) / 2 * W, sy = (1 - _v.y) / 2 * H;

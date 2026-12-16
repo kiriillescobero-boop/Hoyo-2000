@@ -3,7 +3,7 @@
   function flashBumper(b) { if (b.mesh) { b.mesh.material = stdMat('#ffffff', { emissive: new THREE.Color('#ff8a80'), emissiveIntensity: 1, roughness: 0.4 }); bumperFlash.push({ b, t: 0.15 }); } }
   function shoot(dx, dz, power, byBot) {
     if (botDrv.on && !byBot) return;
-    if (state !== 'play' || ball.moving || ball.respawning || isPaused() || (document.getElementById('popWrap') && document.getElementById('popWrap').classList.contains('show'))) return;
+    if (state !== 'play' || ball.moving || ball.respawning || isPaused() || cam.vuelo > 0 || (document.getElementById('popWrap') && document.getElementById('popWrap').classList.contains('show'))) return;
     Snd.init();
     const sp = MIN_SPEED + power * (MAX_SPEED - MIN_SPEED);
     ball.vx = dx * sp; ball.vz = dz * sp; ball.vy = 0;

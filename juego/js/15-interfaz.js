@@ -64,11 +64,22 @@
     const ext = Math.max(c.bounds.x1 - c.bounds.x0, c.bounds.z1 - c.bounds.z0);
     const cx = (c.bounds.x0 + c.bounds.x1) / 2, cz = (c.bounds.z0 + c.bounds.z1) / 2;
     cam.introFrom.set(cx + Math.sin(cam.yaw + 0.8) * (ext * 0.7 + 6), c.bounds.y1 + ext * 0.6 + 4, cz + Math.cos(cam.yaw + 0.8) * (ext * 0.7 + 6));
-    cam.intro = 2.2;
+    cam.intro = 2.2; cam.introDur = 2.2; cam.vuelo = 0;
+    // primera vez en un mundo: vuelo de cámara de 3 s sobre el hoyo con el nombre del mundo y de su mecánica
+    const vuelo = !!(opts && opts.vuelo);
+    // con vuelo, los carteles y las pistas esperan a que la cámara aterrice (el vuelo va con el reloj del juego,
+    // que en un ordenador lento avanza más despacio que el reloj de pared)
+    cam.trasVuelo = [];
+    const luego = (fn, ms) => { if (vuelo) cam.trasVuelo.push([fn, ms]); else setTimeout(fn, ms); };
+    if (vuelo) {
+      cam.intro = 0; cam.vuelo = VUELO_S; cam.vueloFin = performance.now() + VUELO_S * 1000; cam.vueloRuta = rutaVuelo(c);
+      const W = typeof PROG !== 'undefined' ? PROG.WORLDS[c.world - 1] : null;
+      banner(`Mundo ${c.world} · ${c.theme.name}`, W ? W.name : '', 20000);   // lo sustituye el cartel del hoyo al aterrizar
+    }
     const title = opts && opts.title ? opts.title : (mode === 'career' ? `Hoyo ${c.n}` : 'Reto diario');
-    banner(title, opts && opts.sub ? opts.sub : `Par ${c.par}`, 1300);
-    setTimeout(() => { if (state === 'play') banner('¡Vamos!', '', 900); }, 1500);
-    if (save.set.hints && mode === 'career' && c.n <= 2) setTimeout(() => showHint(isTouch ? 'Arrastra desde la bola hacia atrás, como un tirachinas, y suelta para golpear.' : 'Flechas ← → apuntan, ↑ ↓ cambian la fuerza y ESPACIO golpea. También puedes arrastrar la bola con el ratón.'), 2600);
+    luego(() => { if (state === 'play' && course === c) banner(title, opts && opts.sub ? opts.sub : `Par ${c.par}`, 1300); }, 0);
+    luego(() => { if (state === 'play' && course === c) banner('¡Vamos!', '', 900); }, 1500);
+    if (save.set.hints && mode === 'career' && c.n <= 2) luego(() => showHint(isTouch ? 'Arrastra desde la bola hacia atrás, como un tirachinas, y suelta para golpear.' : 'Flechas ← → apuntan, ↑ ↓ cambian la fuerza y ESPACIO golpea. También puedes arrastrar la bola con el ratón.'), 2600);
     else if (save.set.hints && c.n > 2) {
       // la primera vez que sale cada pieza nueva, se explica
       save.seen = save.seen || {};
@@ -87,15 +98,17 @@
         cascade: '⬇️ Bajada en cascada: escalones donde la bola cae al piso de abajo.'
       };
       const k = Object.keys(TXT).find(q => has[q] && !save.seen[q]);
-      if (k) { save.seen[k] = 1; persist(); setTimeout(() => { if (state === 'play') showHint(TXT[k]); }, 2600); }
+      if (k) { save.seen[k] = 1; persist(); luego(() => { if (state === 'play') showHint(TXT[k]); }, 2600); }
     }
   }
   function loadHole(n) {
     mode = 'career';
     const firstTime = !save.holes[n];
-    const c = careerHole(n);
-    startPlay(c, { title: `Hoyo ${c.inCampo}`, sub: `${c.campoName} · Par ${c.par}` });
-    if (firstTime && n > 1 && (n - 1) % G.PER_WORLD === 0) setTimeout(() => toast(`🌍 ¡Nuevo mundo: ${c.theme.name}!`, 2600), 2600);
+    const c = careerHole(n), w = Math.floor((n - 1) / G.PER_WORLD) + 1;
+    // la primera vez que se entra en un mundo hay presentación (vuelo de cámara con su nombre y su mecánica)
+    const nuevoMundo = !save.mundos[w];
+    if (nuevoMundo) { save.mundos[w] = 1; persist(); }
+    startPlay(c, { title: `Hoyo ${c.inCampo}`, sub: `${c.campoName} · Par ${c.par}`, vuelo: nuevoMundo });
   }
   function loadDaily() { mode = 'daily'; startPlay(generateDaily(dayIndex()), { title: 'Reto diario' }); }
   function isPaused() { return state === 'play' && $('#modalWrap').classList.contains('show') && mode !== 'online' && mode !== 'match'; }

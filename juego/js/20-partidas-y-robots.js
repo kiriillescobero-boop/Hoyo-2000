@@ -139,7 +139,7 @@
       const dh = Math.hypot(ball.x - course.hole.x, ball.z - course.hole.z);
       if (dh < 0.9) botSay(pick(BOT_SAY.near)); else if (strokes >= course.par + 1 && Math.random() < 0.5) botSay(pick(BOT_SAY.long));
     }
-    if (cam.intro > 0 || isPaused()) return;
+    if (cam.intro > 0 || cam.vuelo > 0 || isPaused()) return;
     // demasiados golpes: se rinde con el máximo
     if (strokes >= course.par + 5) { botStop(); state = 'result'; matchHumanDone(course.par + 5); return; }
     const sp = botDrv.fast, think = p.style === 'rápido' ? 0.25 : (p.style === 'prudente' ? 0.75 : 0.5);

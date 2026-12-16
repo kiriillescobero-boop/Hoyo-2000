@@ -6,7 +6,9 @@
   const careerFixCache = {};
   function careerHole(n) {
     const f = careerFix[n];
-    if (f && f.data) {
+    // solo cuentan los arreglos hechos para la carrera actual: los de la carrera de antes de la progresión v2
+    // (sin prog o con prog 1) eran de otros hoyos y no se usan, aunque siguen guardados en el servidor
+    if (f && f.data && (f.prog || 1) === PROG.VERSION) {
       try {
         if (!careerFixCache[n] || careerFixCache[n].key !== f.updated) careerFixCache[n] = { key: f.updated, d: decodeLevel(f.data) };
         const c = edToCourse(careerFixCache[n].d);

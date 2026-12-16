@@ -264,6 +264,8 @@ export class Community {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS tourney (week INTEGER, pid TEXT, total INTEGER, scores TEXT, at INTEGER, PRIMARY KEY (week, pid))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS chal (id INTEGER PRIMARY KEY AUTOINCREMENT, a TEXT, b TEXT, n INTEGER, sa INTEGER, sb INTEGER, at INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS career (n INTEGER PRIMARY KEY, par INTEGER, data TEXT, updated INTEGER)`);
+    // prog: versión de la carrera para la que se hizo el arreglo (los de antes de la progresión v2 se quedan con 1)
+    try { this.sql.exec('ALTER TABLE career ADD COLUMN prog INTEGER'); } catch (e) { }
     this.sql.exec(`CREATE TABLE IF NOT EXISTS holes (id TEXT PRIMARY KEY, title TEXT, author TEXT, par INTEGER, theme INTEGER, robot INTEGER, created INTEGER, hash TEXT UNIQUE, data TEXT)`);
   }
   async fetch(req) {
@@ -401,8 +403,8 @@ export class Community {
       return new Response('?', { status: 404, headers: CORS });
     }
     if (url.pathname === '/clist') {
-      const rows = this.sql.exec('SELECT n, par, data, updated FROM career').toArray();
-      const out = {}; for (const r of rows) out[r.n] = { par: r.par, data: r.data, updated: r.updated };
+      const rows = this.sql.exec('SELECT n, par, data, updated, prog FROM career').toArray();
+      const out = {}; for (const r of rows) out[r.n] = { par: r.par, data: r.data, updated: r.updated, prog: r.prog || 1 };
       return json({ holes: out });
     }
     if (url.pathname.startsWith('/c') && req.method === 'POST') {
@@ -422,7 +424,7 @@ export class Community {
         const par = Math.round(+b.par), data = String(b.data || '');
         if (!(par >= 1 && par <= 20)) return new Response('Par no válido', { status: 400, headers: CORS });
         if (data.length < 20 || data.length > 120000 || !/^[A-Za-z0-9+/=]+$/.test(data)) return new Response('Hoyo no válido', { status: 400, headers: CORS });
-        this.sql.exec('INSERT OR REPLACE INTO career (n, par, data, updated) VALUES (?, ?, ?, ?)', n, par, data, Date.now());
+        this.sql.exec('INSERT OR REPLACE INTO career (n, par, data, updated, prog) VALUES (?, ?, ?, ?, ?)', n, par, data, Date.now(), Math.max(1, Math.min(99, Math.round(+b.prog) || 1)));
         return json({ ok: true });
       }
       return new Response('?', { status: 404, headers: CORS });

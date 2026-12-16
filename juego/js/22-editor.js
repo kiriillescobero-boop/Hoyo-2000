@@ -440,7 +440,7 @@
     const v = edValidate(); if (!v.ok) { toast('Necesitas 1 salida, 1 hoyo y al menos 7 casillas'); return; }
     ed.par = clamp(+$('#edPar').value || ed.par || 3, 1, 20); ed.title = 'Hoyo ' + ed.careerN;
     const n = ed.careerN, data = encodeLevel(ed);
-    try { await careerPost('save', { n, par: ed.par, data }); careerFix[n] = { par: ed.par, data, updated: Date.now() }; try { localStorage.setItem('hoyo2000_career', JSON.stringify(careerFix)); } catch (e) { } Snd.coin(); toast('✅ Hoyo ' + n + ' guardado en la carrera', 2600); careerBar(); }
+    try { await careerPost('save', { n, par: ed.par, data, prog: PROG.VERSION }); careerFix[n] = { par: ed.par, data, updated: Date.now(), prog: PROG.VERSION }; try { localStorage.setItem('hoyo2000_career', JSON.stringify(careerFix)); } catch (e) { } Snd.coin(); toast('✅ Hoyo ' + n + ' guardado en la carrera', 2600); careerBar(); }
     catch (e) { if (/código/i.test(String(e.message))) { adminCode = ''; try { sessionStorage.removeItem('h2k_admin'); } catch (er) { } } toast('No se ha podido guardar: ' + String(e.message || 'sin conexión'), 3200); }
   }
   function careerReset() {

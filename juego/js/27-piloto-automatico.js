@@ -83,7 +83,7 @@
       return best || cands[0];
     },
     tick() {
-      if (!this.on || !course || this.retrying) return;
+      if (!this.on || !course || this.retrying || cam.vuelo > 0) return;
       if (state === 'play' && (mode !== 'career' || course.n !== this.n)) { this.stop(); return; }
       if (this.fieldFor !== course) this.buildField();
       { const pw = document.getElementById('popWrap'); if ((pw && pw.classList.contains('show')) || $('#modalWrap').classList.contains('show')) return; }
