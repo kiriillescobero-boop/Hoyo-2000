@@ -31,7 +31,7 @@ Cada tarea terminada se comprueba con:
 Parte A
 - [x] 2.1 Un solo contexto WebGL: miniaturas con el renderer principal en WebGLRenderTarget, por lotes, en IndexedDB
 - [x] 2.2 Menú a 30 FPS y sin dibujar si no hay animación o la pestaña está oculta
-- [ ] 2.3 compileAsync durante el vuelo de presentación
+- [x] 2.3 compileAsync durante el vuelo de presentación
 - [ ] 2.4 Planificador de los robots en un Web Worker
 - [ ] 2.5 Vegetación con InstancedMesh por tipo
 - [ ] 2.6 Escalado de calidad por pasos (efectos → sombra 1024 → resolución)

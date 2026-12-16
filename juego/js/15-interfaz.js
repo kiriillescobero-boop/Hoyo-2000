@@ -59,10 +59,13 @@
   function restartHole() { if (!course || mode === 'online' || mode === 'match') return; msResetHole(); strokes = 0; holeClock = 0; clockOn = false; state = 'play'; resetBall(); cam.free = false; trail.reset(); updateHUD(); toast('Hoyo reiniciado'); }
 
   // ================================================================ arranque de un hoyo
+  // compila los shaders del hoyo nuevo en segundo plano (KHR_parallel_shader_compile) mientras la cámara se acerca o
+  // sobrevuela el hoyo, para que el primer golpe no dé un tirón al aparecer un material nuevo
+  function precompilar() { try { if (renderer.compileAsync) renderer.compileAsync(scene, camera).catch(() => { }); } catch (e) { } }
   function startPlay(c, opts) {
     holeToken++;
     renderMode = 'course';
-    buildCourse(c);
+    buildCourse(c); precompilar();
     strokes = 0; holeClock = 0; clockOn = false; state = 'play'; aimKeys = false; msResetHole();
     screen('hud'); closeModal(); updateHUD();
     $('#turnTag').style.display = 'none';
