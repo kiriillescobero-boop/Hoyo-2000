@@ -208,6 +208,10 @@
       } finally { course = prev; }
     },
     camino: (n) => !!pathPoints(careerHole(n)),
+    // pruebas: hoyos sin cargarlos (para comprobar que la física y los robots dan lo mismo que antes)
+    _careerHole: (n) => careerHole(n),
+    _botPlay: (c, sk, s0, n0, t) => { const st = simTime; if (t != null) simTime = t; try { return botPlay(c, sk, s0, n0); } finally { simTime = st; } },
+    _autoPlan: (c, from, t0) => { const prev = course; course = c; try { auto.max = true; auto.buildField(); return auto.plan(from, t0, false).slice(0, 3).map(x => [x.ang, x.pow, x.v]); } finally { course = prev; auto.field = null; auto.fieldFor = null; } },
     estado: () => ({ state, mode, strokes, simTime, ball: Object.assign({}, ball), hoyo: course && course.n, par: course && course.par, aim: Object.assign({}, aim), coins: save.coins, ghosts: ghosts.size, room: net.room, spec: spec.id, bot: botDrv.on ? { phase: botDrv.phase, aim: botDrv.showAim, fast: botDrv.fast } : null })
   };
 
