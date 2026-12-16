@@ -410,7 +410,7 @@
       fill(this.mesh, T.dbl ? R * 0.9 : 0);
       if (T.dbl) fill(this.mesh2, -R * 0.9); else this.mesh2.visible = false;
       const pk = T.pk || null;
-      this.parts.visible = !!pk;
+      this.parts.visible = !!pk && efectosOn;
       if (pk) {
         if (this.parts.material.map !== makeTex(pk)) { this.parts.material.map = makeTex(pk); this.parts.material.needsUpdate = true; }
         this.parts.material.size = T.pks || 0.12;

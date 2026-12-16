@@ -284,18 +284,29 @@
   }
 
   let last = performance.now(), acc = 0; const FIXED = 1 / 120;
-  // Resolución adaptativa: si el dispositivo no llega a ~45 fps durante unos segundos, se baja la resolución
-  // de render un poco (sin tocar los ajustes del jugador). Así los móviles flojos no van a tirones.
-  const perf = { t: 0, n: 0, slow: 0, scale: 1 };
+  // Calidad adaptativa por pasos. Se lleva una media móvil exponencial del tiempo de fotograma (solo en partida) y,
+  // cada 2 s, si va por encima de 22 ms (< 45 FPS) se baja un paso; si va por debajo de 17 ms (> 58 FPS) durante
+  // 6 s seguidos, se sube uno. Los pasos, en orden: 1) quitar efectos (sombras PCF sin suavizar y sin chispas de
+  // la estela), 2) mapa de sombra a 1024, 3–5) resolución al 85 %, 70 % y 60 %. No toca los ajustes del jugador.
+  const perf = { ema: 1 / 60, t: 0, paso: 0, bien: 0 };
+  let efectosOn = true;
+  function aplicarPaso(n) {
+    efectosOn = n < 1;
+    const tipo = n >= 1 ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    if (renderer.shadowMap.type !== tipo) { renderer.shadowMap.type = tipo; scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); }); }
+    const tam = n >= 2 ? 1024 : 2048;
+    if (sun.shadow.mapSize.x !== tam) { sun.shadow.mapSize.set(tam, tam); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    renderer.shadowMap.needsUpdate = true;
+    const base = Math.min(window.devicePixelRatio || 1, save.set.quality === 'baja' ? 0.75 : (save.set.quality === 'media' ? 1 : 2));
+    renderer.setPixelRatio(base * [1, 1, 1, 0.85, 0.7, 0.6][n]);
+  }
   function adaptRes(rawDt) {
     if (rawDt > 0.2 || document.hidden) return;                      // pestaña en segundo plano o pausa larga: no cuenta
-    perf.t += rawDt; perf.n++;
-    if (perf.t < 2) return;
-    const avg = perf.t / perf.n; perf.t = 0; perf.n = 0;
-    const base = Math.min(window.devicePixelRatio || 1, save.set.quality === 'baja' ? 0.75 : (save.set.quality === 'media' ? 1 : 2));
-    if (avg > 1 / 45) { if (++perf.slow >= 2 && perf.scale > 0.6 && base * perf.scale > 0.6) { perf.scale = Math.max(0.6, perf.scale - 0.15); perf.slow = 0; renderer.setPixelRatio(base * perf.scale); } }
-    else if (avg < 1 / 58 && perf.scale < 1) { perf.slow = 0; perf.scale = Math.min(1, perf.scale + 0.05); renderer.setPixelRatio(base * perf.scale); }
-    else perf.slow = 0;
+    perf.ema += (rawDt - perf.ema) * 0.05; perf.t += rawDt;
+    if (perf.t < 2) return; perf.t = 0;
+    if (perf.ema > 1 / 45 && perf.paso < 5) { perf.bien = 0; aplicarPaso(++perf.paso); }
+    else if (perf.ema < 1 / 58 && perf.paso > 0) { if (++perf.bien >= 3) { perf.bien = 0; aplicarPaso(--perf.paso); } }
+    else perf.bien = 0;
   }
   // Fuera de la partida (menú, carrera, tienda) se dibuja como mucho a 30 FPS; con la pestaña oculta, nada; y con
   // «reducir movimiento» el diorama no gira, así que solo se redibuja una vez por segundo (por si cambia el tamaño).

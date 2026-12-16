@@ -34,7 +34,7 @@ Parte A
 - [x] 2.3 compileAsync durante el vuelo de presentación
 - [-] 2.4 Planificador de los robots en un Web Worker
 - [x] 2.5 Vegetación con InstancedMesh por tipo
-- [ ] 2.6 Escalado de calidad por pasos (efectos → sombra 1024 → resolución)
+- [x] 2.6 Escalado de calidad por pasos (efectos → sombra 1024 → resolución)
 - [ ] 2.7 Pools de partículas, espuma y vectores; ningún `new THREE.Mesh` en partida
 - [ ] 2.8 Panel de depuración oculto (stats + renderer.info)
 Parte B (rama `mejoras-noche-vite`)
