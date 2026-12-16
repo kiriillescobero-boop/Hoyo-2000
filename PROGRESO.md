@@ -38,9 +38,9 @@ Parte A
 - [x] 2.7 Pools de partículas, espuma y vectores; ningún `new THREE.Mesh` en partida
 - [x] 2.8 Panel de depuración oculto (stats + renderer.info)
 Parte B (rama `mejoras-noche-vite`)
-- [ ] 2.9 Vite + módulos ES + Three actual, carga bajo demanda, hash e inmutable
-- [ ] 2.10 Service worker con precaché generada y aviso de versión nueva
-- [ ] 2.11 Texturas KTX2 por mundo
+- [~] 2.9 Vite + módulos ES + Three actual, carga bajo demanda, hash e inmutable
+- [x] 2.10 Service worker con precaché generada y aviso de versión nueva
+- [-] 2.11 Texturas KTX2 por mundo
 
 ## Bloque 3 · Gráficos, física y audio
 - [ ] 3.1 Texturas PBR (albedo, normal, rugosidad) por material

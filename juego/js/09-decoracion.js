@@ -82,7 +82,7 @@
   }
 
   function buildSky(theme) {
-    const cv = document.createElement('canvas'); cv.width = 2; cv.height = 512; const ctx = cv.getContext('2d');
+    const cv = document.createElement('canvas'); cv.width = 2; cv.height = 512; const ctx = cv.getContext('2d', LIENZO_CPU);
     const sky = new THREE.Color(theme.sky);
     const top = theme.stars ? sky.clone().multiplyScalar(0.6) : sky.clone().lerp(new THREE.Color('#1c4f9c'), 0.35);
     const hor = theme.stars ? sky.clone().lerp(new THREE.Color('#223060'), 0.5) : sky.clone().lerp(new THREE.Color('#ffffff'), 0.5);

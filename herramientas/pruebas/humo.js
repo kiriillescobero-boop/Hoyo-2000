@@ -82,10 +82,10 @@ async function sesion(br, url, nombre, opts) {
 }
 
 (async () => {
-  const srv = await arrancar(path.join(R, 'salida'));
-  const url = 'http://127.0.0.1:' + srv.address().port + '/hoyo2000.html';
+  const srv = await arrancar(process.env.HOYO_DIR || path.join(R, 'salida'));
+  const url = 'http://127.0.0.1:' + srv.address().port + '/' + (process.env.HOYO_PAG || 'hoyo2000.html');
   const br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const out = { etiqueta, fecha: new Date().toISOString(), peso_html: fs.statSync(path.join(R, 'salida', 'hoyo2000.html')).size };
+  const out = { etiqueta, fecha: new Date().toISOString(), peso_html: (process.env.HOYO_DIR ? fs.readdirSync(process.env.HOYO_DIR, { recursive: true }).filter(f => /\.(js|css|html|woff2)$/.test(f) && !/sw\.js$/.test(f)).reduce((a, f) => a + fs.statSync(path.join(process.env.HOYO_DIR, f)).size, 0) : fs.statSync(path.join(R, 'salida', 'hoyo2000.html')).size) };
   out.escritorio = await sesion(br, url, 'escritorio', { viewport: { width: 1280, height: 720 } });
   out.movil = await sesion(br, url, 'movil', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, userAgent: devices['iPhone 13'].userAgent });
   await br.close(); srv.close();

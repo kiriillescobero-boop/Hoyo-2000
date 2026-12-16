@@ -9,7 +9,9 @@
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // PCFSoftShadowMap ya no existe en Three moderno (desde r18x el PCF normal filtra suave): se usa el que haya
+  const SOMBRA_SUAVE = +THREE.REVISION >= 180 ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = SOMBRA_SUAVE;
   // el mapa de sombras no se redibuja solo cada frame: lo pide actualizarSombras() cuando algo ha cambiado
   renderer.shadowMap.autoUpdate = false;
   { // contador de veces que se redibuja el mapa de sombras (para las pruebas de rendimiento)
@@ -58,7 +60,7 @@
   function makeTex(name) {
     if (texCache[name]) return texCache[name];
     const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S;
-    const ctx = cv.getContext('2d');
+    const ctx = cv.getContext('2d', LIENZO_CPU);
     const ring = (r, w, color) => { ctx.beginPath(); ctx.arc(S / 2, S / 2, r, 0, TAU); ctx.lineWidth = w; ctx.strokeStyle = color; ctx.stroke(); };
     const chevron = (y, w, color) => { ctx.beginPath(); ctx.moveTo(S * 0.25, y + S * 0.12); ctx.lineTo(S * 0.5, y - S * 0.06); ctx.lineTo(S * 0.75, y + S * 0.12); ctx.lineWidth = w; ctx.strokeStyle = color; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); };
     let repeat = null, srgb = true;
@@ -152,7 +154,7 @@
       }
       case 'aim': ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(S / 2, 0); ctx.lineTo(S, S * 0.22); ctx.lineTo(S * 0.68, S * 0.22); ctx.lineTo(S * 0.68, S); ctx.lineTo(S * 0.32, S); ctx.lineTo(S * 0.32, S * 0.22); ctx.lineTo(0, S * 0.22); ctx.closePath(); ctx.fill(); break;
       case 'cloud': {
-        cv.width = 512; cv.height = 256; const c2 = cv.getContext('2d');
+        cv.width = 512; cv.height = 256; const c2 = cv.getContext('2d', LIENZO_CPU);
         for (let k = 0; k < 14; k++) { const x = 90 + Math.random() * 330, y = 120 + Math.random() * 60 - (Math.abs(x - 256) < 120 ? 40 : 0), r = 40 + Math.random() * 50; const g = c2.createRadialGradient(x, y - r * 0.3, r * 0.1, x, y, r); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.7, 'rgba(245,248,255,0.95)'); g.addColorStop(1, 'rgba(230,238,250,0)'); c2.fillStyle = g; c2.beginPath(); c2.arc(x, y, r, 0, TAU); c2.fill(); }
         const tx = canvasTex(cv); texCache[name] = tx; return tx;
       }
@@ -179,7 +181,7 @@
     texCache[name] = t; return t;
   }
   function flagTex(num) {
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const c = cv.getContext('2d');
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const c = cv.getContext('2d', LIENZO_CPU);
     c.fillStyle = '#e53935'; c.fillRect(0, 0, 256, 160);
     c.fillStyle = '#fff'; c.fillRect(0, 0, 50, 160);
     c.font = 'bold 110px Trebuchet MS, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -191,7 +193,7 @@
   let lastSignTxt = '';
   function drawSign(txt) {
     if (txt === lastSignTxt) return; lastSignTxt = txt;
-    const c = signCv.getContext('2d'); c.clearRect(0, 0, 128, 128);
+    const c = signCv.getContext('2d', LIENZO_CPU); c.clearRect(0, 0, 128, 128);
     c.save(); c.translate(64, 64); c.rotate(Math.PI / 4);
     c.fillStyle = '#1b1b1b'; c.fillRect(-42, -42, 84, 84); c.fillStyle = '#ffd21f'; c.fillRect(-36, -36, 72, 72); c.fillStyle = '#1b1b1b'; c.fillRect(-30, -30, 60, 60);
     c.restore(); c.fillStyle = '#fff'; c.font = 'bold 26px Trebuchet MS, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 64, 66);
@@ -200,13 +202,13 @@
   const emojiCache = {};
   function emojiTex(e) {
     if (emojiCache[e]) return emojiCache[e];
-    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d');
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d', LIENZO_CPU);
     c.font = '200px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(e, 128, 140);
     return (emojiCache[e] = canvasTex(cv));
   }
   function nameTag(text, color) {
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d');
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d', LIENZO_CPU);
     c.font = 'bold 30px Trebuchet MS, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,0.75)'; c.strokeText(text, 128, 32); c.fillStyle = color || '#fff'; c.fillText(text, 128, 32);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(cv), depthTest: false, transparent: true }));
@@ -283,14 +285,23 @@
     return g;
   }
   const matCache = {};
+  // clave de caché de un material. Antes era JSON.stringify con un «replacer», pero JSON.stringify llama a
+  // texture.toJSON() ANTES del replacer, y eso codificaba la imagen entera de la textura en PNG (toDataURL) cada
+  // vez que se pedía un material con textura: varios milisegundos y una lectura de la GPU por llamada.
+  function claveOpts(o) {
+    if (!o) return '{}';
+    let k = '{';
+    for (const n in o) { const v = o[n]; k += n + ':' + (v && v.isColor ? v.getHexString() : (v && v.isTexture ? v.uuid : (v !== null && typeof v === 'object' ? JSON.stringify(v) : String(v)))) + ','; }
+    return k + '}';
+  }
   function stdMat(hex, opts) {
-    const key = hex + JSON.stringify(opts || {}, (k, v) => (v && v.isColor) ? v.getHexString() : (v && v.isTexture ? v.uuid : v));
+    const key = hex + claveOpts(opts);
     if (!matCache[key]) matCache[key] = new THREE.MeshStandardMaterial(Object.assign({ color: new THREE.Color(hex), roughness: 0.8, metalness: 0.05 }, opts || {}));
     return matCache[key];
   }
   // madera con barniz: MeshPhysicalMaterial (el clearcoat no existe en MeshStandardMaterial)
   function physMat(hex, opts) {
-    const key = 'phys' + hex + JSON.stringify(opts || {}, (k, v) => (v && v.isColor) ? v.getHexString() : (v && v.isTexture ? v.uuid : v));
+    const key = 'phys' + hex + claveOpts(opts);
     if (!matCache[key]) matCache[key] = new THREE.MeshPhysicalMaterial(Object.assign({ color: new THREE.Color(hex), roughness: 0.6, clearcoat: 0.3, metalness: 0 }, opts || {}));
     return matCache[key];
   }

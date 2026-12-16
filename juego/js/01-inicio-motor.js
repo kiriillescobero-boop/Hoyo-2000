@@ -3,6 +3,9 @@
   'use strict';
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => document.querySelectorAll(s);
+  // lienzos 2D que acaban como textura de WebGL: en memoria normal (CPU). Un lienzo acelerado por la GPU obliga a
+  // leerlo de vuelta (ReadPixels, «GPU stall») cada vez que se sube a WebGL.
+  const LIENZO_CPU = { willReadFrequently: true };
   const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
   const lerp = (a, b, t) => a + (b - a) * t;
   const TAU = Math.PI * 2;

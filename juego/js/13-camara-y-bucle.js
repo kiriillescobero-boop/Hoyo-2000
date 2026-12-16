@@ -294,7 +294,7 @@
   let efectosOn = true;
   function aplicarPaso(n) {
     efectosOn = n < 1;
-    const tipo = n >= 1 ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    const tipo = n >= 1 ? THREE.PCFShadowMap : SOMBRA_SUAVE;
     if (renderer.shadowMap.type !== tipo) { renderer.shadowMap.type = tipo; scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); }); }
     const tam = n >= 2 ? 1024 : 2048;
     if (sun.shadow.mapSize.x !== tam) { sun.shadow.mapSize.set(tam, tam); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }

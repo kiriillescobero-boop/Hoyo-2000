@@ -181,6 +181,7 @@
     // pruebas: lo que dibujó el último fotograma (llamadas de dibujo, triángulos, geometrías, texturas y programas)
     _calidad: (n) => { perf.paso = n; aplicarPaso(n); return { tipo: renderer.shadowMap.type, sombra: sun.shadow.mapSize.x, pr: renderer.getPixelRatio() }; },
     _espuma: () => { for (let k = 0; k < 6; k++) splash(k, 0, 0, k % 2); return splashes.length; },
+    _generateDaily: (d) => generateDaily(d),
     _render: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geoms: i.memory.geometries, texs: i.memory.textures, programs: (i.programs || []).length, sombras: renderer.shadowMap.enabled, pasesSombra: renderer.__pasesSombra || 0, frames: i.render.frame }; },
     // pruebas: trauma y desplazamiento del temblor de cámara
     // pruebas: dónde se dibuja la bola y dónde está de verdad
