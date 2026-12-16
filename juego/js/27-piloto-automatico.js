@@ -159,6 +159,8 @@
     botPlay: (n, sk) => botPlay(careerHole(n), sk || 0.7),
     // pruebas: lo que dibujó el último fotograma (llamadas de dibujo, triángulos, geometrías, texturas y programas)
     _render: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geoms: i.memory.geometries, texs: i.memory.textures, programs: (i.programs || []).length, sombras: renderer.shadowMap.enabled }; },
+    // pruebas: giro de la esfera de la bola y de su decoración (gorro, cara)
+    _bola: () => player ? { esfera: player.ball.quaternion.toArray().map(v => +v.toFixed(4)), deco: +player.deco.rotation.y.toFixed(3), hacia: +Math.atan2(camera.position.x - ball.x, camera.position.z - ball.z).toFixed(3) } : null,
     // pruebas: desplazamiento actual de una textura animada (p. ej. las flechas de las cintas)
     _texOffset: (n) => texCache[n] ? [texCache[n].offset.x, texCache[n].offset.y, texCache[n].wrapT === THREE.RepeatWrapping] : null,
     // pruebas: simula tiros en cualquier hoyo (sin cargarlo) y devuelve la trayectoria con todos los decimales

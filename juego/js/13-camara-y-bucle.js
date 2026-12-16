@@ -95,7 +95,9 @@
         player.root.scale.setScalar(R * (1 - t * 0.85));
       } else {
         const sp = Math.hypot(ball.vx, ball.vz);
-        if (sp > 0.01 && ball.moving) { _axis.set(ball.vz, 0, -ball.vx).normalize(); player.ball.rotateOnWorldAxis(_axis, sp * dt / R); }
+        // la bola rueda: gira solo la esfera (el gorro, la cara y los accesorios van en deco y siguen mirando a la cámara)
+        // eje (vz, 0, −vx)/v y ángulo v·dt/R, aplicado en el espacio del mundo (premultiply)
+        if (sp > 0.01 && ball.moving) { _axis.set(ball.vz / sp, 0, -ball.vx / sp); _q.setFromAxisAngle(_axis, sp * dt / R); player.ball.quaternion.premultiply(_q); }
         player.root.position.set(ball.x, ball.y, ball.z);
         if (popT > 0) { popT -= dt * 3; player.root.scale.setScalar(R * clamp(1 - popT, 0.05, 1)); } else player.root.scale.setScalar(R);
         if (state === 'play') Snd.setRoll(ball.moving && !ball.air ? sp : 0, ball.surface);
@@ -141,7 +143,10 @@
       const f = 1 - Math.pow(0.001, dt);
       // entre mensaje y mensaje, la bola del otro sigue avanzando con su velocidad (hasta 0,3 s)
       if (g.mv && g.posAt && performance.now() - g.posAt < 300) { g.tx += (g.vx || 0) * dt; g.tz += (g.vz || 0) * dt; }
+      const ox = g.x, oz = g.z;
       g.x = lerp(g.x, g.tx, f); g.y = lerp(g.y, g.ty, f); g.z = lerp(g.z, g.tz, f);
+      // las bolas de los demás también ruedan, según lo que avanzan en pantalla
+      { const mx = g.x - ox, mz = g.z - oz, d = Math.hypot(mx, mz); if (d > 1e-5 && g.model.ball) { _axis.set(mz / d, 0, -mx / d); _q.setFromAxisAngle(_axis, d / R); g.model.ball.quaternion.premultiply(_q); } }
       g.model.root.position.set(g.x, g.y, g.z); g.model.deco.rotation.y = Math.atan2(camera.position.x - g.x, camera.position.z - g.z);
       g.model.root.visible = !g.done && mode === 'online';
     }
