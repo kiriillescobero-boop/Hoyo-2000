@@ -36,7 +36,7 @@
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.updateProjectionMatrix();
+    camera.aspect = w / h; camera.fov = fovVertical(camera.aspect); camera.updateProjectionMatrix();
     showCam.aspect = w / h; showCam.updateProjectionMatrix();
   }
   window.addEventListener('resize', resize); resize();

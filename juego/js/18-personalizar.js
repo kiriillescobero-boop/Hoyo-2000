@@ -40,7 +40,7 @@
     const rows = cat === 'paint' ? [['ball', 'Color personalizado de la bola']] : (cat === 'trail' ? [['trailA', 'Estela · inicio'], ['trailB', 'Estela · final']] : []);
     if (rows.length) {
       const d = document.createElement('div'); d.style.cssText = 'grid-column:1/-1;margin-top:6px';
-      d.innerHTML = rows.map(([k, l]) => `<label class="colrow"><span>${l}</span><input type="color" data-col="${k}" value="${save.colors[k]}"></label>`).join('') + `<div style="padding:6px;font-size:12px;color:#bcd3ff;font-weight:700">${cat === 'paint' ? 'Se usa con la pintura «Color personalizado». La cara siempre toma el color de la bola.' : 'Se usan en las estelas Básica, Fina, Gruesa, Punteada, Doble, Chispas, Estrellas y Burbujas.'}</div>`;
+      d.innerHTML = rows.map(([k, l]) => `<label class="colrow"><span>${l}</span><input type="color" data-col="${k}" value="${save.colors[k]}"></label>`).join('') + `<div style="padding:6px;font-size:14px;color:#bcd3ff;font-weight:700">${cat === 'paint' ? 'Se usa con la pintura «Color personalizado». La cara siempre toma el color de la bola.' : 'Se usan en las estelas Básica, Fina, Gruesa, Punteada, Doble, Chispas, Estrellas y Burbujas.'}</div>`;
       box.appendChild(d);
       d.querySelectorAll('[data-col]').forEach(inp => inp.oninput = () => { save.colors[inp.dataset.col] = inp.value; if (inp.dataset.col === 'ball' && save.owned.paint.includes('custom')) save.eq.paint = 'custom'; persist(); rebuildShow(); });
       d.querySelectorAll('[data-col]').forEach(inp => inp.onchange = () => renderShop());

@@ -176,7 +176,7 @@
 
   window.HOYO2000 = {
     get course() { return course; },
-    auto, loadHole, loadDaily, shoot, openMissions, msClaim, get save() { return save; }, get acc() { return ACC; }, chalPick, get aim() { return { a: aim.angle, p: aim.dragPower, d: aim.dragging }; }, ballScreen, _chal: (c, n) => chalPick(c, n), _ed: { toBytes: (d) => levelToBytes(d), fromBytes: (u) => bytesToLevel(u), toCourse: (d) => edToCourse(d), test: (d) => edTest(d), verify: (d) => autoVerify(d) }, get ms() { return msEnsure(); }, get hs() { return hs; }, openCareer, openShop, openEditor, openMultiplayer, openRewards, openWheel, openSettings, startMatch, net, API,
+    auto, loadHole, loadDaily, shoot, openMissions, msClaim, get save() { return save; }, get acc() { return ACC; }, chalPick, get aim() { return { a: aim.angle, p: aim.dragPower, d: aim.dragging }; }, ballScreen, _chal: (c, n) => chalPick(c, n), _ed: { toBytes: (d) => levelToBytes(d), fromBytes: (u) => bytesToLevel(u), toCourse: (d) => edToCourse(d), test: (d) => edTest(d), verify: (d) => autoVerify(d) }, get ms() { return msEnsure(); }, get hs() { return hs; }, openCareer, openShop, openEditor, openMenu, openGifts, openCreate, openProfile, openSettings: () => openSettings(), showResult: () => { state = 'holed'; showResult(); }, openMultiplayer, openRewards, openWheel, openSettings, startMatch, net, API,
     botPlay: (n, sk) => botPlay(careerHole(n), sk || 0.7),
     // pruebas: lo que dibujó el último fotograma (llamadas de dibujo, triángulos, geometrías, texturas y programas)
     _render: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geoms: i.memory.geometries, texs: i.memory.textures, programs: (i.programs || []).length, sombras: renderer.shadowMap.enabled, pasesSombra: renderer.__pasesSombra || 0 }; },
@@ -216,12 +216,13 @@
   };
 
   refreshTop();
-  openMenu();
-  requestAnimationFrame(frame);
-  requestAnimationFrame(() => { const bt = document.getElementById('boot'); if (bt) { bt.style.transition = 'opacity .3s'; bt.style.opacity = '0'; setTimeout(() => bt.remove(), 320); } });
   const sala = new URLSearchParams(location.search).get('sala');
   const hoyoQ = parseInt(new URLSearchParams(location.search).get('hoyo'), 10);
   const autoQ = new URLSearchParams(location.search).get('auto');
+  // primer arranque: el jugador nuevo va directo al hoyo 1, sin menú ni ventanas
+  if (!Object.keys(save.holes).length && !(hoyoQ > 0) && !sala) loadHole(1); else openMenu();
+  requestAnimationFrame(frame);
+  requestAnimationFrame(() => { const bt = document.getElementById('boot'); if (bt) { bt.style.transition = 'opacity .3s'; bt.style.opacity = '0'; setTimeout(() => bt.remove(), 320); } });
   if (hoyoQ > 0) setTimeout(() => autoQ ? auto.start(clamp(hoyoQ, 1, G.TOTAL)) : loadHole(clamp(hoyoQ, 1, G.TOTAL)), 400);
   if (sala) setTimeout(() => net.join(sala.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)), 800);
 })();

@@ -7,8 +7,34 @@
     const o = ray.ray.origin, d = ray.ray.direction; if (Math.abs(d.y) < 1e-4) return null;
     const t = (ball.y - o.y) / d.y; if (t < 0) return null; return { x: o.x + d.x * t, z: o.z + d.z * t };
   }
+  // dos dedos: pellizco para el zoom y arrastre con los dos para girar la cámara (cancela el tiro a medio apuntar)
+  const dedos = new Map(); let gesto = null;
+  function gestoDatos() { const [a, b] = [...dedos.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (dedos.size === 2 && (state === 'play' || (state === 'spectate' && mode === 'online'))) {
+      if (ptr.down && (ptr.mode === 'aim' || ptr.mode === 'push')) { aim.dragging = false; aim.dragPower = 0; aim.dirty = true; }
+      ptr.down = false; ptr.mode = null;
+      const g = gestoDatos(); gesto = { d0: g.d, dist0: cam.dist, mx: g.mx, my: g.my };
+      if (state === 'spectate') spec.free = true;
+    }
+  }, true);
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dedos.has(e.pointerId)) return;
+    dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!gesto || dedos.size < 2) return;
+    const g = gestoDatos(), sens = save.set.sens, inv = save.set.invert ? -1 : 1;
+    cam.dist = clamp(gesto.dist0 * gesto.d0 / g.d, 1.8, 18);
+    if (cam.mode !== 'top') { cam.yaw -= (g.mx - gesto.mx) * 0.0065 * sens * inv; cam.pitch = clamp(cam.pitch + (g.my - gesto.my) * 0.005 * sens * inv, 0.12, 1.45); cam.free = true; }
+    gesto.mx = g.mx; gesto.my = g.my;
+    e.stopImmediatePropagation();
+  }, true);
+  const finDedo = (e) => { dedos.delete(e.pointerId); if (dedos.size < 2) gesto = null; };
+  canvas.addEventListener('pointerup', finDedo, true); canvas.addEventListener('pointercancel', finDedo, true);
   canvas.addEventListener('pointerdown', (e) => {
     Snd.init();
+    if (gesto) return;
     if ((state !== 'play' && !(state === 'spectate' && mode === 'online')) || ptr.down) return;
     if (botDrv.on || state === 'spectate') { ptr.down = true; ptr.id = e.pointerId; ptr.lx = ptr.sx = e.clientX; ptr.ly = ptr.sy = e.clientY; ptr.mode = 'orbit'; if (state === 'spectate') spec.free = true; specBar(); return; }
     ptr.down = true; ptr.id = e.pointerId; ptr.lx = ptr.sx = e.clientX; ptr.ly = ptr.sy = e.clientY;
@@ -59,6 +85,8 @@
       if (botDrv.on) { if (k === ' ' && !e.repeat) botSkip(); keys[k] = true; return; }
       if (k === ' ' && !e.repeat) { if (!ball.moving) shoot(Math.sin(aim.angle), Math.cos(aim.angle), aim.power); return; }
       if (k === 'c' && !e.repeat) toggleCam();
+      if (k === '+' || k === '=' || k === 'add') cam.dist = clamp(cam.dist * 0.85, 1.8, 18);
+      if (k === '-' || k === '_' || k === 'subtract') cam.dist = clamp(cam.dist * 1.18, 1.8, 18);
       if (k === 'r' && !e.repeat && mode !== 'online' && mode !== 'match') restartHole();
       if (k === 'escape') pauseMenu();
       if (['arrowleft', 'arrowright', 'a', 'd', 'arrowup', 'arrowdown', 'w', 's'].includes(k)) { cam.free = false; aimKeys = true; }

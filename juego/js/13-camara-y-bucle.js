@@ -100,6 +100,7 @@
       const flying = ball.moving && ball.air && !ball.inHole && (ball.vy > 0.8 || (ball.y - (cellAt(ball.x, ball.z) ? heightAtPoint(cellAt(ball.x, ball.z), ball.x, ball.z) : ball.y - 1)) > 0.3);
       cam.air = lerp(cam.air || 0, flying ? 1 : 0, 1 - Math.pow(flying ? 0.05 : 0.3, dt));
       dist = dist * (1 + 0.75 * cam.air); pitch = Math.min(1.3, pitch + 0.22 * cam.air);
+      { const fv = factorVertical(); pitch = Math.min(1.38, pitch + 0.16 * fv); dist *= 1 + 0.12 * fv; }   // en vertical, cámara más alta
       if (!ball.moving && !cam.free && !aim.dragging) { cam.yaw = lerpAngle(cam.yaw, aim.angle + Math.PI, 1 - Math.pow(0.002, dt)); yaw = cam.yaw; }
     }
     cam.target.x = lerp(cam.target.x, tx, k); cam.target.y = lerp(cam.target.y, ty, k); cam.target.z = lerp(cam.target.z, tz, k);
@@ -127,11 +128,11 @@
   const UI = {}; const ui = (id) => UI[id] || (UI[id] = document.getElementById(id));
   const _aimCol = new THREE.Color();
   // ---------------------------------------------------------------- barra de potencia
-  // El relleno va de verde (0 %) a rojo (100 %), como la flecha de apuntar; una rayita blanca marca la potencia del
+  // El relleno va de azul (0 %) a amarillo y naranja (100 %), como la flecha de apuntar (apto para daltonismo); una rayita blanca marca la potencia del
   // último tiro y al soltar la barra da un rebote del 3 % (se queda visible 0,35 s para que se vea).
   const barra = { ultimo: -1, suelta: 0 };
   function pintarPotencia(power) {
-    const h = Math.round(lerp(120, 0, clamp(power, 0, 1))), pct = Math.round(power * 100);
+    const h = Math.round(tonoPotencia(power)), pct = Math.round(power * 100);
     ui('power').classList.add('show'); ui('powerFill').style.width = pct + '%';
     ui('powerFill').style.background = `linear-gradient(180deg,hsl(${h},95%,66%),hsl(${h},90%,48%))`;
     ui('powerPct').textContent = pct + '%';
@@ -219,7 +220,7 @@
       const power = aim.dragging ? aim.dragPower : aim.power, dx = Math.sin(aim.angle), dz = Math.cos(aim.angle), len = 0.45 + power * 1.6;
       aimMesh.visible = true; aimMesh.scale.set(1, len, 1); aimMesh.position.set(ball.x + dx * len / 2, ball.y - R + 0.012, ball.z + dz * len / 2);
       aimMesh.rotation.x = -Math.PI / 2; aimMesh.rotation.y = Math.atan2(-dx, -dz);
-      aimMesh.material.color.copy(_aimCol.setHSL(lerp(0.33, 0.0, power), 0.95, 0.6));
+      aimMesh.material.color.copy(colorPotencia(_aimCol, power));
       const pct = Math.round(power * 100);
       if (UI._pct !== pct) { UI._pct = pct; pintarPotencia(power); }
       dibujarGuia(power);
@@ -229,12 +230,12 @@
       _v.set(course.hole.x, course.hole.y + 0.6, course.hole.z).project(camera);
       const W = innerWidth, H = innerHeight, behind = _v.z > 1;
       let sx = (_v.x + 1) / 2 * W, sy = (1 - _v.y) / 2 * H;
-      const inView = !behind && sx > 30 && sx < W - 30 && sy > 60 && sy < H - 60;
+      const inView = !behind && sx > 30 && sx < W - 30 && sy > 110 && sy < H - 100;
       if (!inView) {
         if (behind) { sx = W - sx; sy = H - sy; }
         const cx = W / 2, cy = H / 2, ang = Math.atan2(sy - cy, sx - cx), m = 46;
         const t = Math.min((W / 2 - m) / Math.abs(Math.cos(ang) || 1e-6), (H / 2 - m) / Math.abs(Math.sin(ang) || 1e-6));
-        oa.style.display = 'block'; oa.style.left = (cx + Math.cos(ang) * t) + 'px'; oa.style.top = (cy + Math.sin(ang) * t) + 'px';
+        oa.style.display = 'block'; oa.style.left = (cx + Math.cos(ang) * t) + 'px'; oa.style.top = clamp(cy + Math.sin(ang) * t, 110, H - 110) + 'px';   // fuera de la píldora de arriba y de los botones de abajo
         oa.querySelector('.a').style.transform = `rotate(${ang}rad)`;
         oa.querySelector('.d').textContent = Math.round(Math.hypot(ball.x - course.hole.x, ball.z - course.hole.z) * M_PER_CELL) + 'm';
       } else oa.style.display = 'none';
@@ -317,7 +318,7 @@
     if (mode === 'online' && (state === 'play' || state === 'holed')) { net.tickPos(dt); net.tickAim(dt); }
     specFrame(dt);
     Snd.duck(state === 'play' && ball.moving);   // la música baja mientras rueda la bola
-    quitarTemblor(); updateDynamic(dt); updateCamera(dt); aplicarTemblor(dt); actualizarSombras();
+    quitarTemblor(); updateDynamic(dt); updateCamera(dt); aplicarTemblor(dt); actualizarTrama(dt); actualizarSombras();
     renderer.render(scene, camera);
   }
 

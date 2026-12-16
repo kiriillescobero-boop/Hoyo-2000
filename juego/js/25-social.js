@@ -71,11 +71,11 @@
     const [fr] = await Promise.all([socPost('friends', { codes: save.friends }), (SOC.chalT = 0, socChalRefresh())]);
     const pend = SOC.chal.filter(c => !c.mine && c.my == null), wait = SOC.chal.filter(c => c.mine && c.their == null), done = SOC.chal.filter(c => c.my != null && c.their != null).slice(0, 10);
     const res = (c) => c.my < c.their ? '<b style="color:#76ff03">¡Ganaste!</b>' : (c.my > c.their ? '<b style="color:#ff8a80">Perdiste</b>' : '<b>Empate</b>');
-    body.innerHTML = `<div class="msinfo">Tu código de amigo: <b style="font-size:20px;letter-spacing:2px;color:#ffd54f">${esc(save.pcode || SOC.code || '…')}</b> <button class="gbtn" id="frCopy" style="font-size:12px;padding:3px 8px">Copiar</button><br>Pásaselo a tus amigos para que te añadan.</div>
+    body.innerHTML = `<div class="msinfo">Tu código de amigo: <b style="font-size:20px;letter-spacing:2px;color:#ffd54f">${esc(save.pcode || SOC.code || '…')}</b> <button class="gbtn" id="frCopy" style="font-size:14px;padding:3px 8px">Copiar</button><br>Pásaselo a tus amigos para que te añadan.</div>
       <div style="display:flex;gap:6px;justify-content:center;margin:6px 0"><input id="frCode" maxlength="6" placeholder="Código de tu amigo" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:170px;padding:7px;border-radius:8px;border:0;font-weight:800;text-transform:uppercase"><button class="gbtn g" id="frAdd">➕ Añadir</button></div>
       ${pend.length ? '<div class="mst" style="margin-top:6px">⚔️ Te han retado</div>' + pend.map(c => `<div class="msrow"><div class="msic">⚔️</div><div class="msmid"><div class="mst">${esc(c.other)} te reta en el hoyo ${c.n}</div><div class="mss">Su resultado lo verás cuando juegues · ${ago(c.at)}</div></div><div class="msrw"><button class="gbtn y" data-ans="${c.id}" data-n="${c.n}">Jugar</button></div></div>`).join('') : ''}
       <div class="mst" style="margin-top:6px">👥 Tus amigos (${fr.friends.length})</div>
-      ${fr.friends.map(f => `<div class="msrow"><div class="msic">🙂</div><div class="msmid"><div class="mst">${esc(f.name)}</div><div class="mss">⭐ ${f.stars} · 🏌️ ${f.hio} · visto ${ago(f.seen)}</div></div><div class="msrw"><button class="gbtn" data-ch="${f.code}" data-nm="${esc(f.name)}">⚔️ Retar</button><button class="gbtn dark" data-del="${f.code}" style="font-size:11px;padding:3px 6px">Quitar</button></div></div>`).join('') || '<div class="center" style="color:#bcd3ff">Aún no tienes amigos añadidos.</div>'}
+      ${fr.friends.map(f => `<div class="msrow"><div class="msic">🙂</div><div class="msmid"><div class="mst">${esc(f.name)}</div><div class="mss">⭐ ${f.stars} · 🏌️ ${f.hio} · visto ${ago(f.seen)}</div></div><div class="msrw"><button class="gbtn" data-ch="${f.code}" data-nm="${esc(f.name)}">⚔️ Retar</button><button class="gbtn dark" data-del="${f.code}" style="font-size:14px;padding:3px 6px">Quitar</button></div></div>`).join('') || '<div class="center" style="color:#bcd3ff">Aún no tienes amigos añadidos.</div>'}
       ${wait.length ? '<div class="mst" style="margin-top:6px">⏳ Esperando a que jueguen</div>' + wait.map(c => `<div class="msrow"><div class="msic">⏳</div><div class="msmid"><div class="mst">${esc(c.other)} · hoyo ${c.n}</div><div class="mss">Tú: ${c.my} golpes · ${ago(c.at)}</div></div></div>`).join('') : ''}
       ${done.length ? '<div class="mst" style="margin-top:6px">📜 Resultados</div>' + done.map(c => `<div class="msrow"><div class="msic">${c.my < c.their ? '🏆' : (c.my > c.their ? '😓' : '🤝')}</div><div class="msmid"><div class="mst">Contra ${esc(c.other)} · hoyo ${c.n}</div><div class="mss">Tú ${c.my} · ${esc(c.other)} ${c.their}</div></div><div class="msrw">${res(c)}</div></div>`).join('') : ''}`;
     const q = (x) => body.querySelector(x);
@@ -139,8 +139,8 @@
       modal(`<h2>No se ha podido enviar</h2><div class="center">${esc(String(e.message || 'Sin conexión'))}</div>`, [{ label: '🏠 Menú', cls: 'dark', fn: openMenu }]);
     }
   }
-  $('#btnSocial').onclick = () => { Snd.init(); openSocial(); };
-  $('#btnAcc').onclick = () => { Snd.init(); openAccount(); };
+  onId('btnSocial', () => { Snd.init(); openMultiplayer('social'); });
+  onId('btnAcc', () => { Snd.init(); openAccount(); });
   // en móvil la barra del editor ocupa dos filas: el panel y el lienzo empiezan debajo
   const edTopH = () => { const t = document.getElementById('edTop'); if (t && t.offsetHeight) document.documentElement.style.setProperty('--edTopH', t.offsetHeight + 'px'); };
   addEventListener('resize', edTopH); setInterval(edTopH, 1000);

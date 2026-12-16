@@ -95,7 +95,7 @@
       const link = location.protocol.startsWith('http') ? location.origin + location.pathname + '?sala=' + s.room : '';
       const auto = s.public ? (s.autoStart > 0 ? `La partida empieza en ${Math.ceil(s.autoStart / 1000)} s…` : 'Esperando a más jugadores (empieza con 2)…') : (isHost ? 'Cuando estéis todos, pulsa Comenzar.' : 'Esperando a que el anfitrión empiece…');
       let html = `<h2>${s.public ? '🌍 Partida en línea' : '🔒 Sala privada'}</h2>`;
-      if (!s.public) html += `<div class="center"><div style="font-size:13px;color:#bcd3ff;font-weight:700">Código de la sala</div><div style="font-size:42px;font-weight:900;letter-spacing:.2em;color:#ffd54f">${esc(s.room)}</div>${link ? `<button class="gbtn dark" id="copyLink" style="font-size:13px;padding:6px 12px">📋 Copiar enlace de invitación</button>` : ''}</div>`;
+      if (!s.public) html += `<div class="center"><div style="font-size:14px;color:#bcd3ff;font-weight:700">Código de la sala</div><div style="font-size:42px;font-weight:900;letter-spacing:.2em;color:#ffd54f">${esc(s.room)}</div>${link ? `<button class="gbtn dark" id="copyLink" style="font-size:14px;padding:6px 12px">📋 Copiar enlace de invitación</button>` : ''}</div>`;
       html += `<div class="center" style="margin:10px 0;font-weight:800">Completa el recorrido con la menor cantidad de golpes que puedas.</div><div class="lvlist">` + s.players.map((p, i) => `<div class="lvitem"><b>${i + 1}</b><span>${esc(p.name)}${p.id === this.id ? ' (tú)' : ''}</span>${p.id === s.host ? '👑' : ''}</div>`).join('') + `</div><div class="center" style="margin-top:10px;color:#bcd3ff;font-weight:700">${auto}</div>`;
       if (isHost && !s.public) html += `<div style="margin-top:10px">${holeSetHtml()}</div>`;
       const btns = [];
@@ -213,7 +213,7 @@
     const power = clamp(g.aim.p, 0, 1), dx = Math.sin(g.aim.a), dz = Math.cos(g.aim.a), len = 0.45 + power * 1.6;
     specAim.visible = true; specAim.scale.set(1, len, 1); specAim.position.set(g.x + dx * len / 2, g.y - R + 0.012, g.z + dz * len / 2);
     specAim.rotation.order = 'YXZ'; specAim.rotation.x = -Math.PI / 2; specAim.rotation.y = Math.atan2(-dx, -dz);
-    specAim.material.color.setHSL(lerp(0.33, 0.0, power), 0.95, 0.6);
+    colorPotencia(specAim.material.color, power);
     pintarPotencia(power);
   }
   $('#botFast').onclick = () => { Snd.click(); botDrv.fast = botDrv.fast > 1 ? 1 : 2; $('#botFast').classList.toggle('on', botDrv.fast > 1); };

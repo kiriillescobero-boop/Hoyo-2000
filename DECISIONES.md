@@ -5,3 +5,10 @@ Una línea por decisión, con el motivo.
 - Banco de pruebas en `herramientas/pruebas/` con Playwright y SwiftShader: es lo único que hay sin GPU en la máquina de trabajo; los FPS medidos solo sirven para comparar antes/después.
 - La referencia de determinismo congela `simTime` (2,5 s) y `Math.random` para los robots: en el juego los robots dependen del reloj y del azar, así que sin congelarlos ninguna comparación sería posible.
 - Los hoyos de comunidad de la prueba son 4 hoyos de ejemplo hechos a mano con todas las piezas del editor (`hoyos-comunidad.json`), porque el servidor real no se toca.
+- Fuentes incrustadas en base64 dentro de `00-fuentes.css` (no `<link rel=preload>`): el juego se distribuye como un único HTML y el cortafuegos del colegio solo deja el propio dominio; `font-display: swap` y subconjunto latino sí se mantienen.
+- Iconos: Phosphor «fill» (MIT) convertidos a un mapa de rutas SVG en `01b-iconos.js`, generado por `herramientas/generar-recursos.js`; se suben los generados para que el .bat de Windows no necesite Node.
+- Cronómetro visible solo en reto diario y en línea (los modos que lo puntúan); en carrera no aporta y distrae.
+- El aviso de regalos y el cofre de estrellas se muestran como filas dentro de la pantalla de resultado, no como ventanas: así se cumple «como mucho un modal por sesión y siempre tras un hoyo» sin perder la información.
+- Miniaturas del carrusel de mundos en canvas 2D (paleta del mundo) en vez de render 3D: cuestan ~0 ms y no crean otro contexto WebGL; el bloque 2.1 se ocupa de las miniaturas 3D de hoyos.
+- Colores de potencia azul → amarillo → naranja (en vez de verde → rojo): cambian en luminosidad y en el eje azul-amarillo, legibles con los tres tipos de daltonismo.
+- Personalizar abre la tienda existente; Perfil abre una ventana nueva con nivel, estrellas, récords y nombre, para que la barra de 5 pestañas tenga destino propio en cada botón.

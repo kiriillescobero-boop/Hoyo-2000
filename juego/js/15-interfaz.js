@@ -15,16 +15,17 @@
   function modal(html, buttons, noClose, onClose) {
     const m = $('#modal');
     m.innerHTML = (noClose ? '' : '<button class="closeX" data-x>✕</button>') + html + (buttons && buttons.length ? '<div class="btnrow">' + buttons.map((b, i) => `<button class="gbtn ${b.cls || ''}" data-b="${i}" ${b.disabled ? 'disabled' : ''}>${b.label}</button>`).join('') + '</div>' : '');
-    $('#modalWrap').classList.add('show');
-    const close = () => { $('#modalWrap').classList.remove('show'); modalCloser = null; if (onClose) onClose(); };
+    $('#modalWrap').classList.add('show'); ponerPestanas(); pintarIconos(m);
+    const close = () => { $('#modalWrap').classList.remove('show'); modalCloser = null; modalTabs = null; if (onClose) onClose(); };
     modalCloser = noClose ? null : close;
-    m.querySelectorAll('[data-b]').forEach(el => el.onclick = () => { Snd.click(); const b = buttons[+el.dataset.b]; if (!b.keep) { $('#modalWrap').classList.remove('show'); modalCloser = null; } if (b.fn) b.fn(); });
+    m.querySelectorAll('[data-b]').forEach(el => el.onclick = () => { Snd.click(); const b = buttons[+el.dataset.b]; if (!b.keep) { $('#modalWrap').classList.remove('show'); modalCloser = null; modalTabs = null; } if (b.fn) b.fn(); });
     const x = m.querySelector('[data-x]'); if (x) x.onclick = () => { Snd.click(); close(); };
     return m;
   }
-  const closeModal = () => { $('#modalWrap').classList.remove('show'); modalCloser = null; };
+  const closeModal = () => { $('#modalWrap').classList.remove('show'); modalCloser = null; modalTabs = null; };
   function screen(id) {
     $$('.screen').forEach(s => s.classList.toggle('show', s.id === id));
+    navMark(id);
     $('#hud').classList.toggle('show', id === 'hud');
     if (id !== 'hud') { aim.dragging = false; if (aimMesh) aimMesh.visible = false; Snd.setRoll(0); $('#offArrow').style.display = 'none'; $('#power').classList.remove('show'); }
   }
@@ -34,18 +35,23 @@
     $$('.xpFill').forEach(e => e.style.width = (save.xp / xpNeed(save.level) * 100) + '%');
     if (mode !== 'match') $('#hudName').textContent = save.name;
   }
+  // el cronómetro solo se enseña en los modos en los que cuenta (reto diario y partidas en línea);
+  // por dentro sigue corriendo siempre porque lo usan las misiones
+  const relojVisible = () => mode === 'daily' || mode === 'online';
   function updateHUD() {
     if (!course) return;
-    $('#hudPar').textContent = 'Par: ' + course.par;
+    $('#hudPar').textContent = 'Par ' + course.par;
     $('#hudStrokes').textContent = 'Golpes ' + strokes;
     $('#hudStrokes').className = strokes > course.par ? 'bad' : (strokes > 0 && strokes < course.par ? 'good' : '');
-    let tr = '', sub = '';
-    if (mode === 'career') { tr = `${course.inCampo}/9 ${course.campoName}`; sub = `Campo ${course.campo} · Mundo ${course.world} ${course.theme.name} · Hoyo ${course.n}`; }
-    else if (mode === 'daily') { tr = 'Reto diario'; sub = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); }
-    else if (mode === 'test') { tr = 'Prueba del editor'; sub = course.title || 'Mi hoyo'; }
-    else if (mode === 'community') { tr = '🌍 ' + (course.title || 'Comunidad'); sub = `Hoyo de ${course.author || 'la comunidad'} · ${course.theme.name}`; }
-    else if (mode === 'match' || mode === 'online') { const total = (mode === 'match' ? match.holes.length : net.holes.length), idx = (mode === 'match' ? match.idx : net.idx); tr = mode === 'match' && match.special && /^chal/.test(match.special.kind) ? `⚔️ Reto · Hoyo ${match.holes[0]}` : `${idx + 1}/${total} ${course.campoName || ''}`; sub = mode === 'online' ? `Sala ${net.room} · ${course.theme.name}` : course.theme.name; }
-    $('#hudCourse').textContent = tr; $('#hudWorld').textContent = sub;
+    let tr = '', sub = '', hh = 'Hoyo';
+    if (mode === 'career') { hh = `Hoyo ${course.inCampo}/9`; tr = course.campoName; sub = `Mundo ${course.world} · ${course.theme.name} · nº ${course.n}`; }
+    else if (mode === 'daily') { hh = 'Reto diario'; tr = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); sub = course.theme.name; }
+    else if (mode === 'test') { hh = 'Prueba'; tr = course.title || 'Mi hoyo'; sub = 'Editor'; }
+    else if (mode === 'community') { hh = 'Comunidad'; tr = course.title || 'Hoyo de la comunidad'; sub = `de ${course.author || 'la comunidad'}`; }
+    else if (mode === 'match' || mode === 'online') { const total = (mode === 'match' ? match.holes.length : net.holes.length), idx = (mode === 'match' ? match.idx : net.idx); hh = mode === 'match' && match.special && /^chal/.test(match.special.kind) ? 'Reto' : `Hoyo ${idx + 1}/${total}`; tr = course.campoName || ''; sub = mode === 'online' ? `Sala ${net.room} · ${course.theme.name}` : course.theme.name; }
+    $('#hudHole').textContent = hh; $('#hudCourse').textContent = tr; $('#hudWorld').textContent = sub;
+    $('#hudClock').style.display = relojVisible() ? '' : 'none';
+    $('#hudWho').style.display = mode === 'match' || mode === 'online' ? '' : 'none';
     $('#hudTime').textContent = clockOn || holeClock ? fmtTime(holeClock) : '0.00';
     refreshTop();
   }
@@ -59,7 +65,6 @@
     buildCourse(c);
     strokes = 0; holeClock = 0; clockOn = false; state = 'play'; aimKeys = false; msResetHole();
     screen('hud'); closeModal(); updateHUD();
-    $('#keys').style.display = isTouch ? 'none' : '';
     $('#turnTag').style.display = 'none';
     const ext = Math.max(c.bounds.x1 - c.bounds.x0, c.bounds.z1 - c.bounds.z0);
     const cx = (c.bounds.x0 + c.bounds.x1) / 2, cz = (c.bounds.z0 + c.bounds.z1) / 2;

@@ -23,6 +23,10 @@ async function sesion(br, url, nombre, opts) {
   await pg.waitForFunction(() => window.HOYO2000 && !document.getElementById('boot'), null, { timeout: 60000 });
   const carga = Date.now() - t0;
   await pg.waitForTimeout(1500);
+  await pg.screenshot({ path: path.join(CAP, `${etiqueta}-${nombre}-0-primer-arranque.png`) });
+  // jugador con algunos hoyos hechos, para ver el menú completo
+  await pg.evaluate(() => { const s = window.HOYO2000.save; for (let n = 1; n <= 11; n++) s.holes[n] = { s: 3, st: 1 + (n % 3) }; window.HOYO2000.openMenu && window.HOYO2000.openMenu(); });
+  await pg.waitForTimeout(1500);
   await pg.screenshot({ path: path.join(CAP, `${etiqueta}-${nombre}-1-inicio.png`) });
   const fps = (ms) => pg.evaluate((ms) => new Promise(res => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < ms) requestAnimationFrame(f); else res(n * 1000 / (performance.now() - t0)); }; requestAnimationFrame(f); }), ms);
   const m = { carga_ms: carga };
@@ -61,6 +65,17 @@ async function sesion(br, url, nombre, opts) {
   await pg.evaluate(() => window.HOYO2000.openShop && window.HOYO2000.openShop());
   await pg.waitForTimeout(1000);
   await pg.screenshot({ path: path.join(CAP, `${etiqueta}-${nombre}-8-personalizar.png`) });
+  if (await pg.evaluate(() => !!window.HOYO2000.openGifts)) {
+    await pg.evaluate(() => window.HOYO2000.openMenu());
+    await pg.evaluate(() => window.HOYO2000.openGifts());
+    await pg.waitForTimeout(600);
+    await pg.screenshot({ path: path.join(CAP, `${etiqueta}-${nombre}-9-regalos.png`) });
+    await pg.evaluate(() => { window.HOYO2000.loadHole(12); });
+    await pg.waitForTimeout(1500);
+    await pg.evaluate(() => { window.HOYO2000.showResult(); });
+    await pg.waitForTimeout(2000);
+    await pg.screenshot({ path: path.join(CAP, `${etiqueta}-${nombre}-10-resultado.png`) });
+  }
   m.errores = errores; m.avisos = [...new Set(avisos)].slice(0, 20);
   await ctx.close();
   return m;

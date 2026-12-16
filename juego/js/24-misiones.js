@@ -160,7 +160,7 @@
     if (!it) return '';
     if (save.owned[cat].includes(id)) { addCoins(500, true); return `<div class="mschest" style="--cc:#e040fb">${itemIconHTML(cat, it, 54)}<div><b>${esc(it.name)}</b></div><div style="font-size:14px;color:#bcd3ff">Ya lo tenías, así que te damos</div><div><span class="coin"></span> +500</div></div>`; }
     save.owned[cat].push(id); if (!m.excl.includes(code)) m.excl.push(code);
-    return `<div class="mschest excl" style="--cc:#e040fb"><div style="font-size:13px;color:#ffd54f">✨ ¡OBJETO EXCLUSIVO! ✨</div>${itemIconHTML(cat, it, 72)}<div><b>${esc(it.name)}</b> · ${CAT_NAME[cat]}</div><div style="font-size:13px;color:#bcd3ff">Póntelo en 🎨 Personalizar pelota</div></div>`;
+    return `<div class="mschest excl" style="--cc:#e040fb"><div style="font-size:14px;color:#ffd54f">✨ ¡OBJETO EXCLUSIVO! ✨</div>${itemIconHTML(cat, it, 72)}<div><b>${esc(it.name)}</b> · ${CAT_NAME[cat]}</div><div style="font-size:14px;color:#bcd3ff">Póntelo en 🎨 Personalizar pelota</div></div>`;
   }
   // ---------- cofres ----------
   const CHESTS = { b: { name: 'Cofre de bronce', ic: '🟫', c: [60, 150], col: '#cd7f32' }, s: { name: 'Cofre de plata', ic: '⬜', c: [200, 450], col: '#cfd8dc' }, o: { name: 'Cofre de oro', ic: '🟨', c: [600, 1200], col: '#ffc107' } };
@@ -366,4 +366,4 @@
     html = `<h2>🎁 ¡Premios reclamados!</h2><div class="center" style="font-size:22px;font-weight:900"><span class="coin" style="width:22px;height:22px;vertical-align:middle"></span> +${got.toLocaleString('es-ES')} en total</div>${extra}`;
     Snd.coin(); openMissions(); popup(html);
   }
-  $('#btnMissions').onclick = () => { Snd.init(); openMissions(); };
+  onId('btnMissions', () => { Snd.init(); openGifts('misiones'); });

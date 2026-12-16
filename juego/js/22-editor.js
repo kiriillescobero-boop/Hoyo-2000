@@ -33,8 +33,8 @@
       b.onclick = () => { Snd.click(); edTool = t.id; openEditor(); };
       left.appendChild(b);
     }
-    const d = document.createElement('div'); d.style.cssText = 'margin-top:10px;font-size:12px;font-weight:700;color:#bcd3ff';
-    d.innerHTML = `Dirección: <b>${['↓', '→', '↑', '←'][edDir]}</b> <button class="gbtn" id="edRot" style="padding:4px 8px;font-size:12px">↻ Girar (R)</button><br><br>🖱️ Clic izquierdo: pintar (puedes arrastrar)<br>🖱️ Clic derecho: borrar<br>🖱️ Arrastrar con clic derecho: girar la vista<br>🖱️ Rueda: acercar / alejar<br>⌨️ Q / E girar · W / S inclinar · Flechas mover`;
+    const d = document.createElement('div'); d.style.cssText = 'margin-top:10px;font-size:14px;font-weight:700;color:#bcd3ff';
+    d.innerHTML = `Dirección: <b>${['↓', '→', '↑', '←'][edDir]}</b> <button class="gbtn" id="edRot" style="padding:4px 8px;font-size:14px">↻ Girar (R)</button><br><br>🖱️ Clic izquierdo: pintar (puedes arrastrar)<br>🖱️ Clic derecho: borrar<br>🖱️ Arrastrar con clic derecho: girar la vista<br>🖱️ Rueda: acercar / alejar<br>⌨️ Q / E girar · W / S inclinar · Flechas mover`;
     left.appendChild(d);
     $('#edRot').onclick = () => { edDir = (edDir + 1) % 4; openEditor(); };
     careerBar();
@@ -415,7 +415,7 @@
     let grid = '';
     for (let n = first; n < first + G.PER_WORLD && n <= G.TOTAL; n++) grid += `<button data-ch="${n}" class="${careerFix[n] ? 'fx' : ''}" title="${careerFix[n] ? 'Arreglado' : ''}">${n}</button>`;
     const opts = Array.from({ length: G.WORLDS }, (_, k) => `<option value="${k + 1}"${k + 1 === world ? ' selected' : ''}>Mapa ${k + 1} · ${THEMES[k] ? THEMES[k].name : ''} (hoyos ${k * G.PER_WORLD + 1}–${(k + 1) * G.PER_WORLD})</option>`).join('');
-    const m = modal(`<h2>⛳ Hoyos de la carrera</h2><div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;justify-content:center"><select id="chWorld" style="background:#0f2a66;color:#fff;border:0;border-radius:6px;padding:6px;font-weight:800">${opts}</select><input id="chNum" type="number" min="1" max="${G.TOTAL}" placeholder="Nº de hoyo" style="width:110px;padding:6px;border-radius:6px;border:0;font-weight:800"><button class="gbtn y" id="chGo">Abrir</button></div><div class="center" style="font-size:13px;color:#bcd3ff;margin-bottom:6px">Elige el hoyo que quieras arreglar. En naranja, los que ya has cambiado (${nFix}).</div><div class="chgrid">${grid}</div>`,
+    const m = modal(`<h2>⛳ Hoyos de la carrera</h2><div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;justify-content:center"><select id="chWorld" style="background:#0f2a66;color:#fff;border:0;border-radius:6px;padding:6px;font-weight:800">${opts}</select><input id="chNum" type="number" min="1" max="${G.TOTAL}" placeholder="Nº de hoyo" style="width:110px;padding:6px;border-radius:6px;border:0;font-weight:800"><button class="gbtn y" id="chGo">Abrir</button></div><div class="center" style="font-size:14px;color:#bcd3ff;margin-bottom:6px">Elige el hoyo que quieras arreglar. En naranja, los que ya has cambiado (${nFix}).</div><div class="chgrid">${grid}</div>`,
       [{ label: 'Cerrar', cls: 'dark', fn: () => { } }]);
     m.querySelector('#chWorld').onchange = (ev) => careerPicker(+ev.target.value);
     const go = () => { const n = Math.round(+m.querySelector('#chNum').value); if (n >= 1 && n <= G.TOTAL) careerOpen(n); };

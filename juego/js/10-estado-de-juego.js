@@ -99,7 +99,7 @@
     course = c;
     setPhysicsFor(c);
     const theme = c.theme;
-    courseGroup = new THREE.Group();
+    courseGroup = new THREE.Group(); ocluyentes = [];
     const cx = (c.bounds.x0 + c.bounds.x1) / 2, cz = (c.bounds.z0 + c.bounds.z1) / 2;
     const ext = Math.max(c.bounds.x1 - c.bounds.x0, c.bounds.z1 - c.bounds.z0) / 2 + 4;
     fogBase = theme.fog || 0;
@@ -161,7 +161,7 @@
       const supL = SUPERFICIE[wallTex] || {}, optL = { map: makeTex(wallTex === 'neon' ? 'fine' : wallTex), vertexColors: true, roughness: supL.roughness != null ? supL.roughness : 0.85 };
       if (supL.clearcoat) optL.clearcoat = supL.clearcoat;
       const mside = new THREE.Mesh(track(geomFrom(Bside)), track(supL.clearcoat ? new THREE.MeshPhysicalMaterial(optL) : new THREE.MeshStandardMaterial(optL)));
-      mside.receiveShadow = true; mside.castShadow = true; mside.userData.floor = true; courseGroup.add(mside);
+      mside.receiveShadow = true; mside.castShadow = true; mside.userData.floor = true; courseGroup.add(mside); tramar(mside.material); ocluyentes.push(mside);
     }
     for (const cell of c.cells.values()) if (cell.type === 'water') {
       const m = new THREE.Mesh(geo('plane', 1, 1), makeWaterMat(theme.water || '#2a8fe0', 1.6, theme.sky)); m.rotation.x = -Math.PI / 2; m.position.set(cell.i + 0.5, cell.h0 - 0.055, cell.j + 0.5); courseGroup.add(m);
@@ -181,6 +181,7 @@
       const MatMuro = sup.clearcoat ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
       const mw = new THREE.Mesh(track(geomFrom(Bw)), track(new MatMuro(opts))); mw.receiveShadow = true; mw.castShadow = true; courseGroup.add(mw);
       const mt = new THREE.Mesh(track(geomFrom(Bt)), track(new MatMuro(Object.assign({}, opts, { roughness: sup.roughness != null ? sup.roughness : 0.6 })))); mt.receiveShadow = true; mt.castShadow = true; courseGroup.add(mt);
+      tramar(mw.material); tramar(mt.material); ocluyentes.push(mw, mt);
     }
     for (const cell of c.cells.values()) {
       let tex = null, rot = 0;

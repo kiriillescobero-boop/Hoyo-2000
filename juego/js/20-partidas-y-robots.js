@@ -166,12 +166,12 @@
     s = Math.max(1, Math.min(course.par + 5, s));
     ball.moving = false; botStop(); state = 'result'; matchHumanDone(s);
   }
-  function openMultiplayer() {
+  function openMultiplayerBase() {
     modal(`<h2>Multijugador</h2>
-      <div class="center"><button class="gbtn y" id="mpQuick" style="font-size:22px;padding:12px 34px">🌍 Jugar en línea</button><div style="font-size:13px;color:#bcd3ff;margin:4px 0 14px;font-weight:700">Partida pública rápida de 3 hoyos para hasta 6 jugadores</div>
-      <button class="gbtn" id="mpCreate">➕ Crear sala</button><div style="font-size:13px;color:#bcd3ff;margin:4px 0 14px;font-weight:700">Crea una sala privada e invita a tus amigos con un código</div>
+      <div class="center"><button class="gbtn y" id="mpQuick" style="font-size:22px;padding:12px 34px">🌍 Jugar en línea</button><div style="font-size:14px;color:#bcd3ff;margin:4px 0 14px;font-weight:700">Partida pública rápida de 3 hoyos para hasta 6 jugadores</div>
+      <button class="gbtn" id="mpCreate">➕ Crear sala</button><div style="font-size:14px;color:#bcd3ff;margin:4px 0 14px;font-weight:700">Crea una sala privada e invita a tus amigos con un código</div>
       <div style="display:flex;gap:8px;justify-content:center"><input id="mpCode" placeholder="CÓDIGO" maxlength="8" style="width:130px;text-transform:uppercase;background:#0f2a66;color:#fff;border:0;border-radius:8px;padding:8px;font-weight:900;text-align:center;letter-spacing:.15em"><button class="gbtn" id="mpJoin">Unirse</button></div>
-      <div style="font-size:13px;color:#bcd3ff;margin:4px 0 16px;font-weight:700">Escribe el código de la sala de tu amigo</div>
+      <div style="font-size:14px;color:#bcd3ff;margin:4px 0 16px;font-weight:700">Escribe el código de la sala de tu amigo</div>
       <hr style="border:0;border-top:1px solid rgba(255,255,255,.15)">
       <div style="display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap"><button class="gbtn dark" id="mpBots">🤖 Contra robots</button><button class="gbtn dark" id="mpLocal">🎮 Amigos en este dispositivo</button></div></div>`, []);
     $('#mpQuick').onclick = () => { Snd.click(); net.quick(); };

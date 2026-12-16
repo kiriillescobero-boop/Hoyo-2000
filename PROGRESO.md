@@ -13,19 +13,19 @@ Cada tarea terminada se comprueba con:
 - [x] Medidas de partida (`salida/medidas-antes.json`, resumidas en RESUMEN-NOCHE.md)
 
 ## Bloque 1 · Interfaz y experiencia de usuario
-- [ ] 1.1 Menú con 5 entradas (Jugar, tarjetas Multijugador/Reto diario/Crear, regalo con contador, Personalizar al tocar la bola/avatar, Ayuda y versión en Ajustes, Instalar tras el primer campo)
-- [ ] 1.2 Primer arranque sin modales; como mucho un modal por sesión y siempre tras un hoyo
-- [ ] 1.3 Iconos SVG propios en vez de emoji; fuentes autoalojadas woff2 (Lilita One + Nunito 700/800)
-- [ ] 1.4 Etiquetas de teclado solo con ratón (hover: hover, pointer: fine)
-- [ ] 1.5 Diorama del siguiente hoyo en el menú con cámara orbitando
-- [ ] 1.6 Selector de mundo como carrusel de tarjetas (miniatura, estrellas, candado)
-- [ ] 1.7 Móvil vertical: barra inferior de pestañas; escritorio: barra lateral; @container, clamp(), safe-area
-- [ ] 1.8 HUD: píldora «Hoyo · Par · Golpes», pausa arriba a la derecha, cronómetro solo donde se usa; pellizco, órbita con dos dedos y un botón de cámara
-- [ ] 1.9 Cámara en vertical: FOV horizontal fijo, vFov entre 50° y 75°, más inclinación
-- [ ] 1.10 Muros entre cámara y bola con tramado (un rayo por fotograma)
-- [ ] 1.11 Paneles opacos al 92 % sin backdrop-filter; View Transitions
-- [ ] 1.12 Accesibilidad: aria-label, :focus-visible, prefers-reduced-motion, puntería apta para daltonismo, texto ≥ 14 px
-- [ ] 1.13 Pantalla de resultado: estrellas una a una con sonido, golpes contra par, mejor marca y «Siguiente hoyo»
+- [x] 1.1 Menú con 5 entradas (Jugar, tarjetas Multijugador/Reto diario/Crear, regalo con contador, Personalizar al tocar la bola/avatar, Ayuda y versión en Ajustes, Instalar tras el primer campo)
+- [x] 1.2 Primer arranque sin modales; como mucho un modal por sesión y siempre tras un hoyo
+- [x] 1.3 Iconos SVG propios en vez de emoji; fuentes autoalojadas woff2 (Lilita One + Nunito 700/800)
+- [x] 1.4 Etiquetas de teclado solo con ratón (hover: hover, pointer: fine)
+- [x] 1.5 Diorama del siguiente hoyo en el menú con cámara orbitando
+- [x] 1.6 Selector de mundo como carrusel de tarjetas (miniatura, estrellas, candado)
+- [x] 1.7 Móvil vertical: barra inferior de pestañas; escritorio: barra lateral; @container, clamp(), safe-area
+- [x] 1.8 HUD: píldora «Hoyo · Par · Golpes», pausa arriba a la derecha, cronómetro solo donde se usa; pellizco, órbita con dos dedos y un botón de cámara
+- [x] 1.9 Cámara en vertical: FOV horizontal fijo, vFov entre 50° y 75°, más inclinación
+- [x] 1.10 Muros entre cámara y bola con tramado (un rayo por fotograma)
+- [x] 1.11 Paneles opacos al 92 % sin backdrop-filter; View Transitions
+- [x] 1.12 Accesibilidad: aria-label, :focus-visible, prefers-reduced-motion, puntería apta para daltonismo, texto ≥ 14 px
+- [x] 1.13 Pantalla de resultado: estrellas una a una con sonido, golpes contra par, mejor marca y «Siguiente hoyo»
 
 ## Bloque 2 · Rendimiento y arquitectura
 Parte A

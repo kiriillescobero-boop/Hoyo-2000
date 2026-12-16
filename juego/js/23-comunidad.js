@@ -53,7 +53,7 @@
     try { const r = await apiJSON('/holes'); comm.list = r.holes || []; }
     catch (e) { modal(`<h2>🌍 Hoyos de la comunidad</h2><div class="center">No se ha podido conectar con el servidor del juego.<br><span style="color:#bcd3ff">${esc(String(e.message || ''))}</span></div>`, [{ label: 'Cerrar', cls: 'dark', fn: () => { } }]); return; }
     save.comm = save.comm || {};
-    const rows = comm.list.map((h, i) => { const my = save.comm[h.id]; const st = my ? '★'.repeat(my.st) + '☆'.repeat(3 - my.st) : '☆☆☆'; return `<div class="lvitem"><span>⛳ <b>${esc(h.title)}</b> · par ${h.par}<br><span style="font-size:12px;color:#bcd3ff">de ${esc(h.author)} · ${THEMES[h.theme] ? THEMES[h.theme].name : ''} · <span style="color:#ffd54f">${st}</span></span></span><button class="gbtn g" data-cp="${i}">▶</button></div>`; }).join('');
+    const rows = comm.list.map((h, i) => { const my = save.comm[h.id]; const st = my ? '★'.repeat(my.st) + '☆'.repeat(3 - my.st) : '☆☆☆'; return `<div class="lvitem"><span>⛳ <b>${esc(h.title)}</b> · par ${h.par}<br><span style="font-size:14px;color:#bcd3ff">de ${esc(h.author)} · ${THEMES[h.theme] ? THEMES[h.theme].name : ''} · <span style="color:#ffd54f">${st}</span></span></span><button class="gbtn g" data-cp="${i}">▶</button></div>`; }).join('');
     const m = modal(`<h2>🌍 Hoyos de la comunidad</h2><div style="color:#bcd3ff;font-weight:700;margin-bottom:8px;text-align:center">${comm.list.length} hoyo${comm.list.length === 1 ? '' : 's'} creados por jugadores y aprobados por el robot. Crea el tuyo en el editor y pulsa «📨 Enviar».</div><div class="lvlist" style="max-height:55vh;overflow:auto">${rows || '<div class="center">Todavía no hay ninguno. ¡Sé el primero!</div>'}</div>`, [{ label: '✏️ Crear hoyo', cls: 'y', fn: () => openEditor() }, { label: 'Cerrar', cls: 'dark', fn: () => { } }]);
     m.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => playCommunity(+b.dataset.cp));
   }
@@ -93,6 +93,7 @@
   $('#careerComm').onclick = openCommunity;
 
   // ================================================================ botones del menú
-  $('#btnPlay').onclick = () => { Snd.init(); Snd.click(); openCareer(); };
+  // Jugar lleva directo al siguiente hoyo pendiente; la carrera completa está en la pestaña Jugar de la barra
+  $('#btnPlay').onclick = () => { Snd.init(); Snd.click(); loadHole(nextHole()); };
   $('#btnMP').onclick = () => { Snd.init(); Snd.click(); openMultiplayer(); };
   $('#btnDailyHole').onclick = () => { Snd.init(); Snd.click(); loadDaily(); };

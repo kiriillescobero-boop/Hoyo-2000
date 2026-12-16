@@ -79,23 +79,30 @@
     persist();
     msHoleDone({ kind: mode, strokes, par, st, time: holeClock, first, newStars: mode === 'career' ? totalStars() - starsBefore : 0 });
     try { socSync(); } catch (e) { }
-    let html = `<h2>${title}</h2><div class="center" style="font-size:18px;font-weight:800">${strokes} golpe${strokes === 1 ? '' : 's'} · Par ${par} · ${fmtTime(holeClock)}</div><div id="resStars">`;
-    for (let k = 1; k <= 3; k++) html += `<span class="star${k <= st ? ' on' : ''}" style="animation-delay:${0.15 * k}s">★</span>`;
-    html += `</div><div class="rewards">${coins ? `<span><span class="coin"></span>+${coins}</span>` : ''}<span>⭐ +${xp} XP</span></div>`;
-    html += `<div class="center" style="color:#bcd3ff;font-weight:700;min-height:20px">${mode === 'daily' ? (first ? '¡Reto diario completado!' : (improved ? '¡Nuevo récord del día!' : 'Tu mejor marca de hoy: ' + save.daily['d' + course.daily])) : (improved ? '📈 ¡Has mejorado tu marca!' : (first ? '' : 'Tu mejor marca: ' + save.holes[course.n].s))}</div>`;
+    // pantalla de resultado: las estrellas caen una a una con su sonido, golpes contra par y mejor marca
+    const dtxt = diff < 0 ? `${diff} bajo par` : (diff === 0 ? 'al par' : `+${diff} sobre par`);
+    const mejor = mode === 'daily' ? save.daily['d' + course.daily] : (save.holes[course.n] && save.holes[course.n].s);
+    const nota = mode === 'daily' ? (first ? '¡Reto diario completado!' : (improved ? '¡Nuevo récord del día!' : `Tu mejor marca de hoy: ${mejor}`)) : (first ? '¡Primera vez!' : (improved ? '¡Nueva mejor marca!' : `Tu mejor marca: ${mejor}`));
+    let html = `<div class="res"><h2 class="res-t">${title}</h2><div id="resStars" class="caen" aria-label="${st} de 3 estrellas">`;
+    for (let k = 1; k <= 3; k++) html += `<span class="star${k <= st ? ' on' : ''}" style="animation-delay:${(0.25 + 0.35 * (k - 1)).toFixed(2)}s">★</span>`;
+    html += `</div><div class="res-num"><div><b>${strokes}</b><small>golpe${strokes === 1 ? '' : 's'}</small></div><div class="vs ${diff < 0 ? 'bajo' : (diff > 0 ? 'sobre' : 'par')}">${dtxt}</div><div><b>${par}</b><small>par</small></div></div>`;
+    html += `<div class="res-best${improved || first ? ' nuevo' : ''}">${nota}${mode === 'daily' ? ` · ${fmtTime(holeClock)}` : ''}</div>`;
+    html += `<div class="rewards">${coins ? `<span><span class="coin"></span>+${coins}</span>` : ''}<span>${ico('estrella')} +${xp} XP</span></div></div>`;
     const btns = [];
-    if (mode === 'career') checkStarRewards(starsBefore);
+    checkStarRewards.fila = ''; if (mode === 'career') checkStarRewards(starsBefore);
     if (mode === 'career' && course.n < G.TOTAL) {
       const nx = course.n + 1;
-      if (isUnlocked(nx)) btns.push({ label: 'Siguiente hoyo ▶', cls: 'y', fn: () => loadHole(nx) });
+      if (isUnlocked(nx)) btns.push({ label: 'Siguiente hoyo ▶', cls: 'y siguiente', fn: () => loadHole(nx) });
       else btns.push({ label: `🔒 Campo ${campoOf(nx)}: ${campoNeed(campoOf(nx))} ★`, cls: 'dark', fn: () => openCareer(campoOf(nx)) });
     }
-    btns.push({ label: '↺ Repetir', fn: () => mode === 'career' ? loadHole(course.n) : loadDaily() });
-    if (mode === 'career') btns.push({ label: '⛳ Campo', cls: 'dark', fn: () => openCareer(course.campo) });
-    btns.push({ label: '🏠 Menú', cls: 'dark', fn: openMenu });
-    modal(html, btns, true);
-    for (let k = 1; k <= st; k++) setTimeout(() => Snd.star(), 150 * k + 200);
-    if (coins) { setTimeout(() => Snd.coin(), 700); addCoins(coins); }
+    btns.push({ label: ico('reiniciar') + ' Repetir', cls: mode === 'daily' ? 'y siguiente' : '', fn: () => mode === 'career' ? loadHole(course.n) : loadDaily() });
+    if (mode === 'career') btns.push({ label: ico('mapa') + ' Campo', cls: 'dark', fn: () => openCareer(course.campo) });
+    btns.push({ label: ico('inicio') + ' Menú', cls: 'dark', fn: openMenu });
+    html += (checkStarRewards.fila || '') + filaRegalo();
+    const mres = modal(html, btns, true);
+    const rg = mres.querySelector('#resGift'); if (rg) rg.onclick = () => { Snd.click(); openGifts(); };
+    for (let k = 1; k <= st; k++) setTimeout(() => { Snd.star(); Haptic.go && Haptic.go(12); }, 250 + 350 * (k - 1) + 180);
+    if (coins) { setTimeout(() => Snd.coin(), 300 + 350 * st); addCoins(coins); }
     addXP(xp);
   }
   const fmtTime = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return m ? m + ':' + s.toFixed(2).padStart(5, '0') : s.toFixed(2); };

@@ -2,17 +2,18 @@
   function openSettings() {
     const s = save.set;
     modal(`<h2>Ajustes</h2>
-      <div class="set">🔊 Sonido <input type="range" id="sVol" min="0" max="1" step="0.05" value="${s.sound ? s.vol : 0}"></div>
-      <div class="set">🎵 Música <input type="range" id="sMus" min="0" max="1" step="0.05" value="${s.music ? s.mvol : 0}"></div>
-      <div class="set">🖱️ Sensibilidad <input type="range" id="sSens" min="0.4" max="2" step="0.05" value="${s.sens}"></div>
-      <div class="set">↕️ Invertir el ratón <input type="checkbox" id="sInv" ${s.invert ? 'checked' : ''}></div>
-      <div class="set">⛳ Controles de golpe <select id="sCtl"><option value="drag">Arrastrar y soltar</option><option value="push">Apuntar y empujar</option></select></div>
-      <div class="set">📱 Calidad <select id="sQ"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></div>
-      <div class="set">🌗 Sombras <input type="checkbox" id="sSh" ${s.shadows ? 'checked' : ''}></div>
-      <div class="set">📳 Vibración <input type="checkbox" id="sVib" ${s.vib && Haptic.ok ? 'checked' : ''} ${Haptic.ok ? '' : 'disabled title="Este dispositivo o navegador no puede vibrar"'}></div>
-      <div class="set">💡 Consejos <input type="checkbox" id="sHt" ${s.hints ? 'checked' : ''}></div>
-      <div class="set">🇪🇸 Idioma <select disabled><option>Español</option></select></div>`,
-      [{ label: 'Listo', cls: 'g', fn: () => { } }, { label: 'Borrar progreso', cls: 'r', fn: () => modal('<h2>¿Borrar todo?</h2><div class="center">Se perderán hoyos, estrellas, monedas y objetos.</div>', [{ label: 'Sí, borrar', cls: 'r', fn: () => { const name = save.name; save = JSON.parse(JSON.stringify(defaults)); save.name = name; persist(); try { net.leave(true); } catch (e) { } Snd.applyVol(); applyQuality(); openMenu(); toast('Progreso borrado'); } }, { label: 'Cancelar', cls: 'dark', fn: () => { } }]) }]);
+      <div class="set">${ico('sonido')} Sonido <input type="range" id="sVol" min="0" max="1" step="0.05" value="${s.sound ? s.vol : 0}"></div>
+      <div class="set">${ico('musica')} Música <input type="range" id="sMus" min="0" max="1" step="0.05" value="${s.music ? s.mvol : 0}"></div>
+      <div class="set">${ico('toque')} Sensibilidad <input type="range" id="sSens" min="0.4" max="2" step="0.05" value="${s.sens}"></div>
+      <div class="set">${ico('girar')} Invertir el ratón <input type="checkbox" id="sInv" ${s.invert ? 'checked' : ''}></div>
+      <div class="set">${ico('golf')} Controles de golpe <select id="sCtl"><option value="drag">Arrastrar y soltar</option><option value="push">Apuntar y empujar</option></select></div>
+      <div class="set">${ico('brillo')} Calidad <select id="sQ"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></div>
+      <div class="set">${ico('cubo')} Sombras <input type="checkbox" id="sSh" ${s.shadows ? 'checked' : ''}></div>
+      <div class="set">${ico('vibrar')} Vibración <input type="checkbox" id="sVib" ${s.vib && Haptic.ok ? 'checked' : ''} ${Haptic.ok ? '' : 'disabled title="Este dispositivo o navegador no puede vibrar"'}></div>
+      <div class="set">${ico('info')} Consejos <input type="checkbox" id="sHt" ${s.hints ? 'checked' : ''}></div>
+      <div class="set">${ico('mundo')} Idioma <select disabled><option>Español</option></select></div>
+      <div class="verlinea">${VERSION_TXT}</div>`,
+      [{ label: 'Listo', cls: 'g', fn: () => { } }, { label: ico('ayuda') + ' Ayuda', cls: 'dark', keep: true, fn: openHelp }, { label: 'Borrar progreso', cls: 'r', fn: () => modal('<h2>¿Borrar todo?</h2><div class="center">Se perderán hoyos, estrellas, monedas y objetos.</div>', [{ label: 'Sí, borrar', cls: 'r', fn: () => { const name = save.name; save = JSON.parse(JSON.stringify(defaults)); save.name = name; persist(); try { net.leave(true); } catch (e) { } Snd.applyVol(); applyQuality(); openMenu(); toast('Progreso borrado'); } }, { label: 'Cancelar', cls: 'dark', fn: () => { } }]) }]);
     $('#sCtl').value = s.control; $('#sQ').value = s.quality;
     $('#sVol').oninput = (e) => { s.vol = +e.target.value; s.sound = s.vol > 0; Snd.init(); Snd.applyVol(); persist(); };
     $('#sMus').oninput = (e) => { s.mvol = +e.target.value; s.music = s.mvol > 0; Snd.init(); Snd.applyVol(); persist(); };

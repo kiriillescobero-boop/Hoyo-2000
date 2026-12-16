@@ -49,10 +49,10 @@
     }
     tab = tab || 'login';
     const reg = tab === 'reg';
-    const m = modal(`<h2>${reg ? '✨ Crear cuenta' : '🔑 Iniciar sesión'}</h2><div class="center" style="color:#bcd3ff;font-size:13px;margin-bottom:8px">Es opcional. Con una cuenta tu partida (monedas, estrellas, objetos y misiones) se guarda en el servidor y la tienes en cualquier dispositivo. No se pide correo ni datos personales.</div>
+    const m = modal(`<h2>${reg ? '✨ Crear cuenta' : '🔑 Iniciar sesión'}</h2><div class="center" style="color:#bcd3ff;font-size:14px;margin-bottom:8px">Es opcional. Con una cuenta tu partida (monedas, estrellas, objetos y misiones) se guarda en el servidor y la tienes en cualquier dispositivo. No se pide correo ni datos personales.</div>
       <div class="accf"><input id="acUser" placeholder="Usuario" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false"><input id="acPass" type="password" placeholder="Contraseña (mínimo 6)" maxlength="64" autocomplete="${reg ? 'new-password' : 'current-password'}">${reg ? '<input id="acPass2" type="password" placeholder="Repite la contraseña" maxlength="64" autocomplete="new-password">' : ''}</div>
-      ${canStore ? '' : '<div class="center" style="font-size:12px;color:#80d8ff;margin-top:6px">En este ordenador el navegador no deja guardar nada. Con tu cuenta la partida se guarda en el servidor; al cerrar la pestaña tendrás que volver a entrar.</div>'}
-      ${reg ? '<div class="center" style="font-size:12px;color:#ffcc80;margin-top:6px">No uses la misma contraseña que en otras webs. Si la olvidas no se puede recuperar.</div>' : ''}
+      ${canStore ? '' : '<div class="center" style="font-size:14px;color:#80d8ff;margin-top:6px">En este ordenador el navegador no deja guardar nada. Con tu cuenta la partida se guarda en el servidor; al cerrar la pestaña tendrás que volver a entrar.</div>'}
+      ${reg ? '<div class="center" style="font-size:14px;color:#ffcc80;margin-top:6px">No uses la misma contraseña que en otras webs. Si la olvidas no se puede recuperar.</div>' : ''}
       <div class="center" style="margin-top:8px"><a href="#" id="acSwitch" style="color:#80d8ff;font-weight:800">${reg ? '¿Ya tienes cuenta? Entra aquí' : '¿No tienes cuenta? Créala aquí'}</a></div>`,
       [{ label: reg ? 'Crear cuenta' : 'Entrar', cls: 'g', keep: true, fn: () => accSubmit(m, reg) }, { label: 'Cancelar', cls: 'dark', fn: () => { } }]);
     m.querySelector('#acSwitch').onclick = (e) => { e.preventDefault(); openAccount(reg ? 'login' : 'reg'); };
@@ -104,7 +104,9 @@
     while (save.chests < STAR_CHESTS.length && now >= STAR_CHESTS[save.chests]) { got += chestCoins(save.chests); last = STAR_CHESTS[save.chests]; save.chests++; }
     if (got) {
       addCoins(got);
-      setTimeout(() => { popup(`<h2>🎁 ¡Cofre de estrellas!</h2><div class="center" style="font-size:18px">Has llegado a <b>${last} ★</b>.<br>Premio: <span class="coin" style="width:18px;height:18px;vertical-align:middle"></span> <b>${got}</b> monedas</div>`); Snd.coin(); }, 1400);
+      // se enseña como una fila dentro de la pantalla de resultado (sin otra ventana encima)
+      checkStarRewards.fila = `<div class="regalofila cofre">${ico('regalo')}<span>¡Cofre de estrellas! Has llegado a ${last} ★: <span class="coin" style="width:16px;height:16px;vertical-align:middle"></span> ${got} monedas</span></div>`;
+      setTimeout(() => Snd.coin(), 1400);
     }
     // campos que se acaban de abrir con estas estrellas
     if (before != null) for (let c = 2; c <= G.CAMPOS; c++) { const nd = campoNeed(c); if (nd > before && nd <= now && !campoPlayed(c)) { setTimeout(() => toast(`🔓 ¡Campo ${c} desbloqueado con tus estrellas!`, 3200), 1800); break; } if (nd > now) break; }
