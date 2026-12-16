@@ -121,7 +121,7 @@
       camera.lookAt(lerp(cx, cam.target.x, e), lerp(cy, cam.target.y, e), lerp(cz, cam.target.z, e));
     } else { camera.position.lerp(want, state === 'play' ? 1 : k); camera.lookAt(cam.target); }
     if (scene.fog) scene.fog.density = fogBase * clamp(6 / dist, 0.3, 1);
-    for (const pg of propGroups) { const ddx = pg.position.x - camera.position.x, ddz = pg.position.z - camera.position.z; pg.visible = (ddx * ddx + ddz * ddz) > 2.6; }
+    ocultarPropsCerca(propGroups, camera.position.x, camera.position.z);
     if (skyDome) skyDome.position.set(camera.position.x, 0, camera.position.z);
   }
   // elementos de la interfaz que se tocan en cada fotograma: se buscan una sola vez

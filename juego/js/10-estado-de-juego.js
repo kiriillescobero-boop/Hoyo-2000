@@ -1,6 +1,6 @@
   // ================================================================ estado de juego
   const ghosts = new Map();
-  let course = null, courseGroup = null, dyn = { movers: [], doors: [], spinners: [], flags: [] }, fogBase = 0, propGroups = [], skyDome = null;
+  let course = null, courseGroup = null, dyn = { movers: [], doors: [], spinners: [], flags: [] }, fogBase = 0, propGroups = null, skyDome = null;
   const disposables = [];
   const track = (o) => { disposables.push(o); return o; };
   let player = null;
@@ -265,15 +265,16 @@
       sea.rotation.x = -Math.PI / 2; sea.position.set(cx, oceanY, cz); courseGroup.add(sea);
       const wm = waterMats[waterMats.length - 1]; wm.uniforms.uFog.value.copy(fogCol); wm.uniforms.uFogD.value = Math.max(0.004, fogBase);
       const rng = mulberry32(hashSeed(c.n || c.daily || 7) ^ 0xabc);
-      const nIs = 6 + Math.floor(rng() * 5);
+      const nIs = 6 + Math.floor(rng() * 5), islas = [];
       const iceWorld = theme.props && theme.props.includes('iceberg');
       for (let k = 0; k < nIs; k++) {
         const a = rng() * TAU, dist = ext + 10 + rng() * 40, ix = cx + Math.cos(a) * dist, iz = cz + Math.sin(a) * dist, rad = 2.5 + rng() * 5;
         const sand = new THREE.Mesh(geo('sphere', 1), stdMat(iceWorld ? '#f4fbff' : '#f1d58a', { roughness: 1, map: makeTex('fine') })); sand.scale.set(rad, rad * 0.22, rad * (0.7 + rng() * 0.5)); sand.position.set(ix, oceanY - 0.1, iz); sand.receiveShadow = true; courseGroup.add(sand);
         const np = 1 + Math.floor(rng() * 4);
-        for (let q = 0; q < np; q++) courseGroup.add(buildProp({ type: q === 0 && rng() < 0.4 ? 'rock' : (iceWorld ? 'snowpine' : 'palm'), x: ix + (rng() - 0.5) * rad, z: iz + (rng() - 0.5) * rad * 0.6, y: oceanY + rad * 0.15, s: 1.4 + rng() * 1.3, rot: rng() * TAU }));
-        if (rng() < 0.6) courseGroup.add(buildProp({ type: 'rock', x: ix + (rng() - 0.5) * rad * 0.8, z: iz + (rng() - 0.5) * rad * 0.5, y: oceanY + rad * 0.12, s: 1.5 + rng() * 2, rot: rng() * TAU }));
+        for (let q = 0; q < np; q++) islas.push(buildProp({ type: q === 0 && rng() < 0.4 ? 'rock' : (iceWorld ? 'snowpine' : 'palm'), x: ix + (rng() - 0.5) * rad, z: iz + (rng() - 0.5) * rad * 0.6, y: oceanY + rad * 0.15, s: 1.4 + rng() * 1.3, rot: rng() * TAU }));
+        if (rng() < 0.6) islas.push(buildProp({ type: 'rock', x: ix + (rng() - 0.5) * rad * 0.8, z: iz + (rng() - 0.5) * rad * 0.5, y: oceanY + rad * 0.12, s: 1.5 + rng() * 2, rot: rng() * TAU }));
       }
+      instanciarProps(islas, courseGroup, true);   // islas lejanas: fuera del mapa de sombras
     } else if (theme.ground) {
       const opts = { color: new THREE.Color(theme.ground), roughness: 1, map: makeTex('fine') };
       if (theme.groundEmissive) { opts.emissive = new THREE.Color(theme.groundEmissive); opts.emissiveIntensity = 0.35; }
@@ -291,8 +292,8 @@
       const g = track(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       courseGroup.add(new THREE.Points(g, track(new THREE.PointsMaterial({ color: 0xffffff, size: 2.4, sizeAttenuation: true, fog: false }))));
     }
-    propGroups = [];
-    if (theme.env !== 'ocean') for (const p of c.props) { const pg = buildProp(p); propGroups.push(pg); courseGroup.add(pg); }
+    propGroups = null;
+    if (theme.env !== 'ocean' && c.props.length) propGroups = instanciarProps(c.props.map(buildProp), courseGroup);
     buildFieldMeshes(c, courseGroup, () => simTime);
     scene.add(courseGroup);
     prepararSombras(cx, cz, ext);

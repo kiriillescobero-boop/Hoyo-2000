@@ -47,6 +47,40 @@
     return g;
   }
 
+  // Junta toda la decoración en un InstancedMesh por pareja geometría + material (árboles, palmeras, rocas,
+  // arbustos…): de cientos de llamadas de dibujo a unas pocas decenas. Cada decoración guarda sus instancias para
+  // poder esconderla (escala 0) cuando la cámara se mete dentro.
+  const _m0 = new THREE.Matrix4().makeScale(0, 0, 0);
+  function instanciarProps(grupos, padre, sinSombra) {
+    const lotes = new Map();
+    grupos.forEach((g, pi) => {
+      g.updateMatrixWorld(true);
+      g.traverse(o => {
+        if (!o.isMesh) return;
+        const k = o.geometry.uuid + '|' + o.material.uuid;
+        let L = lotes.get(k); if (!L) lotes.set(k, L = { geo: o.geometry, mat: o.material, it: [] });
+        L.it.push({ m: o.matrixWorld.clone(), p: pi });
+      });
+    });
+    const res = { mallas: [], props: grupos.map(g => ({ x: g.position.x, z: g.position.z, refs: [], oculto: false })) };
+    for (const L of lotes.values()) {
+      const im = new THREE.InstancedMesh(L.geo, L.mat, L.it.length); im.castShadow = im.receiveShadow = !sinSombra;
+      L.it.forEach((e, i) => { im.setMatrixAt(i, e.m); res.props[e.p].refs.push([im, i, e.m]); });
+      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.computeBoundingBox && im.computeBoundingBox();
+      padre.add(im); res.mallas.push(im);
+    }
+    return res;
+  }
+  // esconde las decoraciones que quedan a menos de ~1,6 de la cámara (si no, se ve el interior de un árbol)
+  function ocultarPropsCerca(inst, cx, cz) {
+    if (!inst) return;
+    for (const p of inst.props) {
+      const dx = p.x - cx, dz = p.z - cz, ocultar = dx * dx + dz * dz <= 2.6;
+      if (ocultar === p.oculto) continue; p.oculto = ocultar;
+      for (const [im, i, m] of p.refs) { im.setMatrixAt(i, ocultar ? _m0 : m); im.instanceMatrix.needsUpdate = true; }
+    }
+  }
+
   function buildSky(theme) {
     const cv = document.createElement('canvas'); cv.width = 2; cv.height = 512; const ctx = cv.getContext('2d');
     const sky = new THREE.Color(theme.sky);
