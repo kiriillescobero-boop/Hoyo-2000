@@ -1,10 +1,14 @@
   // ================================================================ MULTIJUGADOR EN LÍNEA
+  // Versión del protocolo: los jugadores de una sala tienen que generar los mismos hoyos. Sube con la progresión v2
+  // (los hoyos de cada número son otros) y va con PROG.VERSION en la dirección de la sala: el servidor no mezcla versiones.
+  const NET_PROTO = 2;
+  const netVer = () => 'v=' + NET_PROTO + '&prog=' + (typeof PROG !== 'undefined' ? PROG.VERSION : 1);
   const net = {
     ws: null, id: null, room: '', st: null, holes: [], idx: 0, sentHoled: false, posT: 0, lastPos: '', connecting: false, leaving: false, lt: null,
     async quick() {
       const tok = this.qTok = {};
       modal('<h2>Buscando partida…</h2><div class="center" style="font-size:44px">🌍</div>', [{ label: 'Cancelar', cls: 'dark', fn: () => { this.qTok = null; this.leave(); } }], true);
-      try { const r = await fetch(API + '/quick'); const j = await r.json(); if (this.qTok !== tok) return; this.connect(j.room); }
+      try { const r = await fetch(API + '/quick?' + netVer()); const j = await r.json(); if (this.qTok !== tok) return; this.connect(j.room); }
       catch (e) { if (this.qTok === tok) this.fail('No se ha podido conectar con el servidor.'); }
     },
     async create() {
@@ -17,7 +21,7 @@
       this.leaving = false;
       this.room = room; this.connecting = true; this.st = null; this.id = null;
       modal(`<h2>Conectando…</h2><div class="center">Sala <b>${esc(room)}</b></div>`, [{ label: 'Cancelar', cls: 'dark', fn: () => { this.leave(); openMultiplayer(); } }], true);
-      const url = API.replace(/^http/, 'ws') + '/ws?room=' + encodeURIComponent(room);
+      const url = API.replace(/^http/, 'ws') + '/ws?room=' + encodeURIComponent(room) + '&' + netVer();
       let ws; try { ws = new WebSocket(url); } catch (e) { return this.fail('No se ha podido abrir la conexión.'); }
       this.ws = ws;
       const to = setTimeout(() => { if (this.connecting && this.ws === ws) { this.ws = null; try { ws.close(); } catch (e) { } this.fail('El servidor no responde. Comprueba tu conexión.'); } }, 9000);
@@ -57,7 +61,7 @@
     onMsg(m) {
       switch (m.t) {
         case 'b': { if (Array.isArray(m.m)) for (const x of m.m) if (x && x.id !== this.id) this.onMsg(x); break; }   // paquete de posiciones y apuntados
-        case 'welcome': this.id = m.id; this.send({ t: 'hello', name: save.name, cos: myCos() }); break;
+        case 'welcome': this.id = m.id; this.send({ t: 'hello', name: save.name, cos: myCos(), v: NET_PROTO, prog: typeof PROG !== 'undefined' ? PROG.VERSION : 1 }); break;
         case 'error': { const was = mode === 'online' && state !== 'menu'; this.leave(true); if (was) openMenu(); this.fail(m.msg || 'Error de la sala'); break; }
         case 'state': this.st = m; if (m.phase === 'lobby') this.showLobby(); else if (state === 'spectate') showSpectate(); syncGhosts(); break;
         case 'begin': this.holes = m.holes; this.idx = m.idx; this.beginHole(); break;

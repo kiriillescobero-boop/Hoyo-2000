@@ -12,6 +12,9 @@ function code() {
   return s;
 }
 
+// Versión de los clientes: protocolo (v) y progresión de la carrera (prog). Los clientes antiguos no la mandan: 1:1.
+function salaVer(url) { const n = (k) => Math.max(1, Math.min(99, parseInt(url.searchParams.get(k), 10) || 1)); return n('v') + ':' + n('prog'); }
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -19,7 +22,8 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     if (p === '/quick') {
       const stub = env.LOBBY.get(env.LOBBY.idFromName('main'));
-      return stub.fetch('https://lobby/quick');
+      // cada versión del juego tiene sus propias salas públicas
+      return stub.fetch('https://lobby/quick?ver=' + encodeURIComponent(salaVer(url)));
     }
     if (p === '/new') {
       return new Response(JSON.stringify({ room: code() }), { headers: { 'content-type': 'application/json', ...CORS } });
@@ -57,23 +61,25 @@ export default {
 
 // ---------------------------------------------------------------- Lobby: emparejamiento rápido
 export class Lobby {
-  constructor(state, env) { this.state = state; this.env = env; this.cur = null; }
+  constructor(state, env) { this.state = state; this.env = env; this.cur = {}; }
   async fetch(req) {
-    // ¿la sala pública actual sigue aceptando jugadores?
-    if (this.cur) {
+    // una sala pública abierta por cada versión del juego
+    const ver = new URL(req.url).searchParams.get('ver') || '1:1';
+    // ¿la sala pública actual de esta versión sigue aceptando jugadores?
+    if (this.cur[ver]) {
       try {
-        const stub = this.env.ROOMS.get(this.env.ROOMS.idFromName(this.cur));
+        const stub = this.env.ROOMS.get(this.env.ROOMS.idFromName(this.cur[ver]));
         const r = await stub.fetch('https://room/info');
         const info = await r.json();
         if (info.phase === 'lobby' && info.count < MAX_PLAYERS && Date.now() - info.created < 10 * 60 * 1000) {
-          return json({ room: this.cur, public: true });
+          return json({ room: this.cur[ver], public: true });
         }
       } catch (e) { }
     }
-    this.cur = 'P' + code();
-    const stub = this.env.ROOMS.get(this.env.ROOMS.idFromName(this.cur));
-    await stub.fetch('https://room/init?public=1&room=' + this.cur);
-    return json({ room: this.cur, public: true });
+    this.cur[ver] = 'P' + code();
+    const stub = this.env.ROOMS.get(this.env.ROOMS.idFromName(this.cur[ver]));
+    await stub.fetch('https://room/init?public=1&room=' + this.cur[ver] + '&ver=' + encodeURIComponent(ver));
+    return json({ room: this.cur[ver], public: true });
   }
 }
 function json(o) { return new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json', ...CORS } }); }
@@ -86,6 +92,7 @@ export class Room {
     this.phase = 'lobby'; this.public = false; this.room = ''; this.created = Date.now();
     this.hostId = null; this.holes = []; this.idx = 0; this.nextId = 1;
     this.holeDeadline = 0; this.autoStartAt = 0; this.timer = null;
+    this.ver = null;             // versión de los jugadores de la sala ('protocolo:progresión'): la fija el primero que entra
   }
   players() { return [...this.socks.values()].map(s => s.p); }
   send(ws, o) { try { ws.send(JSON.stringify(o)); } catch (e) { } }
@@ -98,13 +105,21 @@ export class Room {
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === '/info') return json({ phase: this.phase, count: this.socks.size, created: this.created });
-    if (url.pathname === '/init') { this.public = url.searchParams.get('public') === '1'; this.room = url.searchParams.get('room') || ''; this.created = Date.now(); return json({ ok: true }); }
+    if (url.pathname === '/init') { this.public = url.searchParams.get('public') === '1'; this.room = url.searchParams.get('room') || ''; this.created = Date.now(); this.ver = url.searchParams.get('ver') || null; return json({ ok: true }); }
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('esperaba websocket', { status: 426 });
     if (!this.room) this.room = url.searchParams.get('room') || '';
     if (this.room.startsWith('P')) this.public = true;
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     server.accept();
+    // los dos jugadores tienen que generar el mismo hoyo: no se mezclan versiones del juego en una sala
+    const ver = salaVer(url);
+    if (!this.socks.size && !(this.public && this.ver)) this.ver = ver;
+    if (this.ver && this.ver !== ver) {
+      this.send(server, { t: 'error', msg: 'Esta sala es de otra versión del juego. Recarga la página para tener la última versión e inténtalo otra vez.' });
+      server.close(1000, 'version');
+      return new Response(null, { status: 101, webSocket: client });
+    }
     if (this.socks.size >= MAX_PLAYERS || (this.phase !== 'lobby' && this.public)) {
       this.send(server, { t: 'error', msg: this.socks.size >= MAX_PLAYERS ? 'La sala está llena' : 'La partida ya ha empezado' });
       server.close(1000, 'full');

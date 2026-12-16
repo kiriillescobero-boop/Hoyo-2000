@@ -8,6 +8,9 @@ function code() {
   return s;
 }
 
+// Versión de los clientes: protocolo (v) y progresión de la carrera (prog). Los clientes antiguos no la mandan: 1:1.
+function salaVer(url) { const n = (k) => Math.max(1, Math.min(99, parseInt(url.searchParams.get(k), 10) || 1)); return n('v') + ':' + n('prog'); }
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -15,7 +18,8 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     if (p === '/quick') {
       const stub = env.LOBBY.get(env.LOBBY.idFromName('main'));
-      return stub.fetch('https://lobby/quick');
+      // cada versión del juego tiene sus propias salas públicas
+      return stub.fetch('https://lobby/quick?ver=' + encodeURIComponent(salaVer(url)));
     }
     if (p === '/new') {
       return new Response(JSON.stringify({ room: code() }), { headers: { 'content-type': 'application/json', ...CORS } });
