@@ -69,7 +69,7 @@
       mside.receiveShadow = true; mside.castShadow = true; mside.userData.floor = true; courseGroup.add(mside);
     }
     for (const cell of c.cells.values()) if (cell.type === 'water') {
-      const m = new THREE.Mesh(geo('plane', 1, 1), makeWaterMat(theme.water || '#2a8fe0', 1.6)); m.rotation.x = -Math.PI / 2; m.position.set(cell.i + 0.5, cell.h0 - 0.055, cell.j + 0.5); courseGroup.add(m);
+      const m = new THREE.Mesh(geo('plane', 1, 1), makeWaterMat(theme.water || '#2a8fe0', 1.6, theme.sky)); m.rotation.x = -Math.PI / 2; m.position.set(cell.i + 0.5, cell.h0 - 0.055, cell.j + 0.5); courseGroup.add(m);
     }
     {
       const Bt = newBuf(), Bw = newBuf();
@@ -97,7 +97,7 @@
       if (tex) { const m = new THREE.Mesh(geo('plane', 0.94, 0.94), overlayMat(tex)); m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; m.rotation.y = rot; m.position.set(cell.i + 0.5, cell.h0 + 0.006, cell.j + 0.5); courseGroup.add(m); }
       if (cell.type === 'pit') {
         const ringM = new THREE.Mesh(geo('torus', 0.38, 0.06, 32), stdMat(theme.wall, { map: makeTex('stone'), roughness: 0.8 })); ringM.rotation.x = Math.PI / 2; ringM.position.set(cell.i + 0.5, cell.h0 + 0.03, cell.j + 0.5); ringM.castShadow = true; courseGroup.add(ringM);
-        const wm = new THREE.Mesh(geo('circle', 0.36), makeWaterMat(theme.water || '#2a8fe0', 2)); wm.rotation.x = -Math.PI / 2; wm.position.set(cell.i + 0.5, cell.h0 + 0.008, cell.j + 0.5); courseGroup.add(wm);
+        const wm = new THREE.Mesh(geo('circle', 0.36), makeWaterMat(theme.water || '#2a8fe0', 2, theme.sky)); wm.rotation.x = -Math.PI / 2; wm.position.set(cell.i + 0.5, cell.h0 + 0.008, cell.j + 0.5); courseGroup.add(wm);
       }
       if (cell.type === 'traps') for (const o of TRAP_OFFS) { const m = new THREE.Mesh(geo('plane', 0.26, 0.26), overlayMat('trap')); m.rotation.x = -Math.PI / 2; m.position.set(cell.i + 0.5 + o[0], cell.h0 + 0.006, cell.j + 0.5 + o[1]); courseGroup.add(m); }
     }
@@ -160,7 +160,7 @@
     }
     oceanY = G.BASE_Y - 0.22; groundY = theme.env !== 'ocean' && theme.ground ? G.BASE_Y - 0.02 : -999;
     if (theme.env === 'ocean') {
-      const sea = new THREE.Mesh(track(new THREE.PlaneGeometry(1400, 1400)), makeWaterMat(theme.water, 0.8));
+      const sea = new THREE.Mesh(track(new THREE.PlaneGeometry(1400, 1400)), makeWaterMat(theme.water, 0.8, theme.sky));
       sea.rotation.x = -Math.PI / 2; sea.position.set(cx, oceanY, cz); courseGroup.add(sea);
       const wm = waterMats[waterMats.length - 1]; wm.uniforms.uFog.value.copy(fogCol); wm.uniforms.uFogD.value = Math.max(0.004, fogBase);
       const rng = mulberry32(hashSeed(c.n || c.daily || 7) ^ 0xabc);
