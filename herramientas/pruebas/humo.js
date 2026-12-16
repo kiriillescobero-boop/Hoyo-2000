@@ -31,7 +31,7 @@ async function sesion(br, url, nombre, opts) {
   const fps = (ms) => pg.evaluate((ms) => new Promise(res => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < ms) requestAnimationFrame(f); else res(n * 1000 / (performance.now() - t0)); }; requestAnimationFrame(f); }), ms);
   const m = { carga_ms: carga };
   m.menu = await pg.evaluate(() => window.HOYO2000._render());
-  m.menu_fps = await fps(2000);
+  { const f0 = (await pg.evaluate(() => window.HOYO2000._render())).frames, t0 = Date.now(); m.menu_fps = await fps(2000); m.menu_dibujos_s = ((await pg.evaluate(() => window.HOYO2000._render())).frames - f0) * 1000 / (Date.now() - t0); }
   // cierra cualquier ventana que haya
   await pg.evaluate(() => { const w = document.getElementById('modalWrap'); if (w) w.classList.remove('show'); });
   // carrera
@@ -91,7 +91,7 @@ async function sesion(br, url, nombre, opts) {
   await br.close(); srv.close();
   fs.writeFileSync(path.join(R, 'salida', `medidas-${etiqueta}.json`), JSON.stringify(out, null, 1));
   const e = [...out.escritorio.errores, ...out.movil.errores];
-  console.log(JSON.stringify({ peso: out.peso_html, esc: { menu: out.escritorio.menu, hoyo: out.escritorio.hoyo, fps: [out.escritorio.menu_fps, out.escritorio.hoyo_fps].map(x => +x.toFixed(1)) }, mov: { hoyo: out.movil.hoyo, fps: [out.movil.menu_fps, out.movil.hoyo_fps].map(x => +x.toFixed(1)) } }, null, 0));
+  console.log(JSON.stringify({ peso: out.peso_html, esc: { menu: out.escritorio.menu, hoyo: out.escritorio.hoyo, fps: [out.escritorio.menu_fps, out.escritorio.hoyo_fps].map(x => +x.toFixed(1)) }, menuDibujosS: [out.escritorio.menu_dibujos_s, out.movil.menu_dibujos_s].map(x => +(x || 0).toFixed(1)), mov: { hoyo: out.movil.hoyo, fps: [out.movil.menu_fps, out.movil.hoyo_fps].map(x => +x.toFixed(1)) } }, null, 0));
   if (e.length) { console.error('✘ Errores de consola:\n' + e.join('\n')); process.exitCode = 1; } else console.log('✔ Sin errores de consola en escritorio ni en móvil');
   if (out.escritorio.avisos.length || out.movil.avisos.length) console.log('Avisos:', [...new Set([...out.escritorio.avisos, ...out.movil.avisos])].join(' | '));
 })().catch(e => { console.error(e); process.exit(1); });

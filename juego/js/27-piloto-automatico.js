@@ -179,7 +179,7 @@
     auto, loadHole, loadDaily, shoot, openMissions, msClaim, get save() { return save; }, get acc() { return ACC; }, chalPick, get aim() { return { a: aim.angle, p: aim.dragPower, d: aim.dragging }; }, ballScreen, _chal: (c, n) => chalPick(c, n), _ed: { toBytes: (d) => levelToBytes(d), fromBytes: (u) => bytesToLevel(u), toCourse: (d) => edToCourse(d), test: (d) => edTest(d), verify: (d) => autoVerify(d) }, get ms() { return msEnsure(); }, get hs() { return hs; }, openCareer, openShop, openEditor, openMenu, openGifts, openCreate, openProfile, openSettings: () => openSettings(), showResult: () => { state = 'holed'; showResult(); }, openMultiplayer, openRewards, openWheel, openSettings, startMatch, net, API,
     botPlay: (n, sk) => botPlay(careerHole(n), sk || 0.7),
     // pruebas: lo que dibujó el último fotograma (llamadas de dibujo, triángulos, geometrías, texturas y programas)
-    _render: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geoms: i.memory.geometries, texs: i.memory.textures, programs: (i.programs || []).length, sombras: renderer.shadowMap.enabled, pasesSombra: renderer.__pasesSombra || 0 }; },
+    _render: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geoms: i.memory.geometries, texs: i.memory.textures, programs: (i.programs || []).length, sombras: renderer.shadowMap.enabled, pasesSombra: renderer.__pasesSombra || 0, frames: i.render.frame }; },
     // pruebas: trauma y desplazamiento del temblor de cámara
     // pruebas: dónde se dibuja la bola y dónde está de verdad
     _salida: () => { const v = posVisual(new THREE.Vector3()); return [v.x, v.z, ball.x, ball.z]; },

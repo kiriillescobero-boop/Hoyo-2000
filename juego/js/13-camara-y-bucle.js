@@ -86,7 +86,7 @@
     let tx, ty, tz, pitch = cam.pitch, dist = cam.dist, yaw = cam.yaw;
     const k = 1 - Math.pow(0.0005, dt);
     if (state === 'menu' || mode === 'preview') {
-      cam.orbit += dt * 0.12; tx = cx; ty = cy; tz = cz; yaw = cam.orbit; pitch = 0.62; dist = ext * 0.85 + 5;
+      if (!menuQuieto()) cam.orbit += dt * 0.12; tx = cx; ty = cy; tz = cz; yaw = cam.orbit; pitch = 0.62; dist = ext * 0.85 + 5;
       if (mode === 'preview' && innerWidth > 760) { tx = cx - Math.cos(yaw) * ext * 0.25; tz = cz + Math.sin(yaw) * ext * 0.25; }
     } else if (specTarget()) {
       const g = specTarget();
@@ -297,8 +297,20 @@
     else if (avg < 1 / 58 && perf.scale < 1) { perf.slow = 0; perf.scale = Math.min(1, perf.scale + 0.05); renderer.setPixelRatio(base * perf.scale); }
     else perf.slow = 0;
   }
+  // Fuera de la partida (menú, carrera, tienda) se dibuja como mucho a 30 FPS; con la pestaña oculta, nada; y con
+  // «reducir movimiento» el diorama no gira, así que solo se redibuja una vez por segundo (por si cambia el tamaño).
+  let ultimoMenu = 0;
+  const menuQuieto = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function saltarFotograma(now) {
+    if (document.hidden) return true;
+    if (state !== 'menu' || renderMode === 'edit') return false;
+    const paso = menuQuieto() && renderMode === 'course' ? 1000 : 1000 / 30;
+    if (now - ultimoMenu < paso - 3) return true;
+    ultimoMenu = now; return false;
+  }
   function frame(now) {
     requestAnimationFrame(frame);
+    if (saltarFotograma(now)) return;
     const rawDt = Math.min(0.25, (now - last) / 1000); const dt = Math.min(0.05, rawDt); last = now;
     if (state === 'play' || state === 'spectate') adaptRes(rawDt);
     const spd = botDrv.on && mode === 'match' ? botDrv.fast : 1;
