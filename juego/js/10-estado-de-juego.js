@@ -71,7 +71,7 @@
   let sombraTex = null;
   function ponerSombraFalsa(m) {
     if (!sombraTex) {
-      const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d');
+      const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d', LIENZO_CPU);
       const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
       g.addColorStop(0, 'rgba(0,0,0,0.7)'); g.addColorStop(0.4, 'rgba(0,0,0,0.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
       c.fillStyle = g; c.fillRect(0, 0, 64, 64);

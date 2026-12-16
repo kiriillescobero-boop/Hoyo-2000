@@ -10,8 +10,8 @@ const REF = path.join(__dirname, 'referencia-determinismo.json');
 const COM = JSON.parse(fs.readFileSync(path.join(__dirname, 'hoyos-comunidad.json'), 'utf8'));
 
 (async () => {
-  const srv = await arrancar(path.join(R, 'salida'));
-  const url = 'http://127.0.0.1:' + srv.address().port + '/hoyo2000.html';
+  const srv = await arrancar(process.env.HOYO_DIR || path.join(R, 'salida'));
+  const url = 'http://127.0.0.1:' + srv.address().port + '/' + (process.env.HOYO_PAG || 'hoyo2000.html');
   const br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const pg = await br.newPage({ viewport: { width: 800, height: 600 } });
   const errores = [];
@@ -31,14 +31,14 @@ const COM = JSON.parse(fs.readFileSync(path.join(__dirname, 'hoyos-comunidad.jso
     // R de la bola: la salida guarda la altura del suelo, la física quiere el centro de la bola
     const carrera = []; for (let w = 0; w < 20; w++) carrera.push(w * 135 + 1, w * 135 + 47, w * 135 + 135);
     for (const n of carrera) { const c = H._careerHole(n); out.carrera.push([n, c.par, H._simEn(c, tiros(c))]); }
-    for (let d = -3; d < 20; d++) { const c = generateDaily(d); out.diario.push([d, c.par, H._simEn(c, tiros(c))]); }
+    for (let d = -3; d < 20; d++) { const c = (H._generateDaily || generateDaily)(d); out.diario.push([d, c.par, H._simEn(c, tiros(c))]); }
     for (const L of COM) { const c = H._ed.toCourse(L); out.comunidad.push([L.title, H._simEn(c, tiros(c))]); }
     // robots con un azar fijo (en el juego usan Math.random; aquí lo sustituimos para poder comparar)
     const rnd = Math.random;
     try {
       let a = 12345; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
       for (const n of carrera) for (const sk of [0.35, 0.65, 0.9]) out.robots.push(['c' + n, sk, H._botPlay(H._careerHole(n), sk, null, 0, 2.5)]);
-      for (let d = 0; d < 8; d++) out.robots.push(['d' + d, 0.65, H._botPlay(generateDaily(d), 0.65, null, 0, 2.5)]);
+      for (let d = 0; d < 8; d++) out.robots.push(['d' + d, 0.65, H._botPlay((H._generateDaily || generateDaily)(d), 0.65, null, 0, 2.5)]);
       for (const L of COM) out.robots.push([L.title, 0.65, H._botPlay(H._ed.toCourse(L), 0.65, null, 0, 2.5)]);
     } finally { Math.random = rnd; }
     for (const n of [1, 300, 1100, 2000]) { const c = H._careerHole(n); out.piloto.push([n, H._autoPlan(c, { x: c.start.x, y: c.start.y + 0.06, z: c.start.z }, 0.5)]); }

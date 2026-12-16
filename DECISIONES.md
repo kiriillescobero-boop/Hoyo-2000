@@ -13,3 +13,7 @@ Una línea por decisión, con el motivo.
 - Colores de potencia azul → amarillo → naranja (en vez de verde → rojo): cambian en luminosidad y en el eje azul-amarillo, legibles con los tres tipos de daltonismo.
 - Personalizar abre la tienda existente; Perfil abre una ventana nueva con nivel, estrellas, récords y nombre, para que la barra de 5 pestañas tenga destino propio en cada botón.
 - Panel de depuración propio (28-depuracion.js) en lugar de stats-gl: stats-gl es un módulo ES de npm y el juego, de un solo archivo y sin dominios externos, no puede cargarlo; el panel mide lo mismo (FPS, p95, GPU con EXT_disjoint_timer_query_webgl2, renderer.info).
+- Vite: el código sigue en `juego/js/` y se junta en un módulo virtual desde `orden.txt`, en vez de reescribirlo en módulos; así el HTML de un solo archivo (para el cortafuegos del colegio) y la versión web salen del mismo código y no se duplica nada.
+- Three 0.187 solo en la versión de Vite; el HTML de un solo archivo sigue con r160 (el código funciona con las dos: se comprobó el determinismo con ambas).
+- Service worker «caché primero» con aviso de versión nueva (la nueva espera hasta que el jugador pulsa «Actualizar» o vuelve a abrir el juego), para no cambiar el código a mitad de partida.
+- Fusionada `mejoras-noche-vite` en `mejoras-noche`: determinismo idéntico, sin errores de consola, 13 % menos peso sin comprimir y Three en caché aparte.

@@ -7,3 +7,13 @@ Lo que no se ha podido hacer (o solo en parte), con el motivo.
 - **Motivo:** el juego es un único IIFE concatenado en el que la física (`integrate`, `simulateShot`), el generador de rutas (`pathPoints`, `lineClear`) y los datos del hoyo comparten ámbito con el DOM y con Three.js. Un worker necesita esas funciones como código independiente; sacarlas sin módulos supone duplicar ~1.000 líneas o cargar el juego entero dentro del worker, con riesgo alto de romper el determinismo.
 - **Cómo hacerlo:** con los módulos ES de la Parte B (`fisica.js` y `robots.js` sin dependencias del DOM) el worker es `new Worker(new URL('./robots-worker.js', import.meta.url), { type: 'module' })`, que recibe `{ hoyo, habilidad, desde, golpes, simTime, semilla }` y devuelve los golpes. `Math.random` del robot debe pasar a un generador con semilla para que el resultado sea idéntico en el hilo principal y en el worker.
 - **Impacto hoy:** solo `botSkip` (saltar el turno de un robot) llama a `botPlay` en el hilo principal; se nota como una pausa de ~50–150 ms en móviles lentos.
+
+## 2.9 · Carga bajo demanda (editor, multijugador, tienda, ruleta)
+- **Estado:** hecho Vite + módulos ES + Three 0.187 + hash e inmutable; **sin** trozos bajo demanda.
+- **Motivo:** los 30 archivos de `juego/js/` comparten un único ámbito (un IIFE): el editor, el multijugador, la tienda y la ruleta leen y escriben variables del núcleo (`state`, `mode`, `course`, `ball`, `save`, `renderer`…). Para cargarlos con `import()` hay que convertir ese estado compartido en un objeto exportado y cambiar cientos de referencias; hacerlo de noche sin poder jugar a fondo cada pantalla tenía demasiado riesgo.
+- **Cómo hacerlo:** 1) sacar el estado a `nucleo/estado.js` (`export const E = { state, mode, course, … }`); 2) convertir `22-editor.js`, `21-multijugador.js`, `18-personalizar.js` y la ruleta de `16-menu.js` en módulos que importen `E`; 3) en los botones, `const { openEditor } = await import('./editor.js')`. Ahorro estimado: ~110 KB sin comprimir del arranque.
+
+## 2.11 · Texturas KTX2 por mundo
+- **Estado:** no hecho.
+- **Motivo:** el juego no usa texturas de imagen: todas se dibujan por código en un lienzo (césped, piedra, madera…), así que no hay nada que convertir a KTX2. Las texturas PBR CC0 del bloque 3.1 (ambientCG, Poly Haven) no se pueden descargar desde esta máquina (dominios bloqueados por la red).
+- **Cómo hacerlo:** descargar los 1K (albedo, normal, rugosidad) de los materiales elegidos, convertirlos con `toktx --t2 --encode uastc --genmipmap` (o `basisu`), dejarlos en `vite/public/texturas/<mundo>/` y cargarlos con `KTX2Loader` (`three/addons/loaders/KTX2Loader.js`, con el transcodificador de `three/examples/jsm/libs/basis/`) al entrar en cada mundo.

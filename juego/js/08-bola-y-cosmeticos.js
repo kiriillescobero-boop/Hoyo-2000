@@ -193,7 +193,7 @@
   function faceTexture(id) {
     if (faceTexCache[id]) return faceTexCache[id];
     const f = FACES.find(x => x.id === id); if (!f || f.id === 'none') return null;
-    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const c = cv.getContext('2d');
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const c = cv.getContext('2d', LIENZO_CPU);
     drawFace(c, f, 256, 256, 260);   // centro de la cara en u = 0.25 (frente de la esfera)
     return (faceTexCache[id] = canvasTex(cv));
   }
@@ -203,7 +203,7 @@
   function paintTexture(p) {
     if (!p.pat) return null;
     if (paintTexCache[p.id]) return paintTexCache[p.id];
-    const W = 1024, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    const W = 1024, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', LIENZO_CPU);
     const rnd = mulberry32(hashSeed(p.id.length * 977 + p.id.charCodeAt(0)));
     c.fillStyle = p.col; c.fillRect(0, 0, W, H);
     const c2 = p.c2 || '#000';
@@ -282,7 +282,7 @@
     pts.sort((p, q) => p[1] - q[1]);
     const ys = pts.map(p => p[1]), cosA = Math.cos(a);
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const c = cv.getContext('2d'), img = c.createImageData(W, H), d = img.data;
+    const c = cv.getContext('2d', LIENZO_CPU), img = c.createImageData(W, H), d = img.data;
     for (let j = 0; j < H; j++) {
       const th = Math.PI * (j + 0.5) / H, st = Math.sin(th), ct = Math.cos(th);
       // solo miran los hoyuelos cuya altura está a menos de un radio de esta fila
@@ -320,7 +320,7 @@
   function faceIcon(f) {
     const key = 'f' + f.id + save.colors.ball + (save.eq.paint || '');
     if (iconCache[key]) return iconCache[key];
-    const cv = document.createElement('canvas'); cv.width = cv.height = 96; const c = cv.getContext('2d');
+    const cv = document.createElement('canvas'); cv.width = cv.height = 96; const c = cv.getContext('2d', LIENZO_CPU);
     const p = paintOf(myCos()); const g = c.createRadialGradient(36, 32, 6, 48, 48, 46); g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, p.col); g.addColorStop(1, new THREE.Color(p.col).multiplyScalar(0.55).getStyle());
     c.fillStyle = g; c.beginPath(); c.arc(48, 48, 44, 0, TAU); c.fill();
     drawFace(c, f, 48, 50, 44);
@@ -329,7 +329,7 @@
   function paintIcon(p) {
     const key = 'p' + p.id + (p.custom ? save.colors.ball : '');
     if (iconCache[key]) return iconCache[key];
-    const cv = document.createElement('canvas'); cv.width = cv.height = 96; const c = cv.getContext('2d');
+    const cv = document.createElement('canvas'); cv.width = cv.height = 96; const c = cv.getContext('2d', LIENZO_CPU);
     c.save(); c.beginPath(); c.arc(48, 48, 44, 0, TAU); c.clip();
     const tex = paintTexture(p);
     if (tex && tex.image) c.drawImage(tex.image, 160, 96, 384, 320, 4, 4, 88, 88); else { c.fillStyle = p.custom ? save.colors.ball : p.col; c.fillRect(0, 0, 96, 96); }
@@ -341,7 +341,7 @@
   function trailIcon(t) {
     const key = 't' + t.id + (t.custom ? save.colors.trailA + save.colors.trailB : '');
     if (iconCache[key]) return iconCache[key];
-    const cv = document.createElement('canvas'); cv.width = 96; cv.height = 96; const c = cv.getContext('2d');
+    const cv = document.createElement('canvas'); cv.width = 96; cv.height = 96; const c = cv.getContext('2d', LIENZO_CPU);
     if (t.id === 'ninguna') { c.strokeStyle = '#90a4ae'; c.lineWidth = 6; c.beginPath(); c.arc(48, 48, 26, 0, TAU); c.moveTo(30, 66); c.lineTo(66, 30); c.stroke(); return (iconCache[key] = cv.toDataURL()); }
     const cols = trailColorsOf(t), w = 14 * (t.w || 1);
     const drawBand = (off) => {
@@ -413,7 +413,7 @@
   }
   function thumbPrep() {
     if (thumbRT) return;
-    thumbRT = new THREE.WebGLRenderTarget(THUMB, THUMB, { type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 ? 4 : 0 });
+    thumbRT = new THREE.WebGLRenderTarget(THUMB, THUMB, { type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 !== false ? 4 : 0 });
     thumbOut = new THREE.WebGLRenderTarget(THUMB, THUMB);
     thumbScene = new THREE.Scene(); thumbScene.add(new THREE.HemisphereLight(0xffffff, 0x8899cc, 1.4));
     const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(3, 5, 6); thumbScene.add(sun);
@@ -438,7 +438,7 @@
   // lee el destino de 8 bits sin parar la GPU: búfer PIXEL_PACK y fence (WebGL 2); si no hay, lectura normal
   function leerThumb(fin) {
     const gl = renderer.getContext(), n = THUMB * THUMB * 4;
-    if (!renderer.capabilities.isWebGL2 || !gl.fenceSync) { const px = new Uint8Array(n); renderer.readRenderTargetPixels(thumbOut, 0, 0, THUMB, THUMB, px); fin(px); return; }
+    if (renderer.capabilities.isWebGL2 === false || !gl.fenceSync) { const px = new Uint8Array(n); renderer.readRenderTargetPixels(thumbOut, 0, 0, THUMB, THUMB, px); fin(px); return; }
     const fb = renderer.properties.get(thumbOut).__webglFramebuffer, buf = gl.createBuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf); gl.bufferData(gl.PIXEL_PACK_BUFFER, n, gl.STREAM_READ);
@@ -477,12 +477,12 @@
     thumbScene.remove(m.root); if (m.ball) disposeBallModel(m);
     leerThumb((px) => {
       renderer.setRenderTarget(prevRT);
-      const cv = document.createElement('canvas'); cv.width = cv.height = THUMB; const c = cv.getContext('2d'), img = c.createImageData(THUMB, THUMB);
+      const cv = document.createElement('canvas'); cv.width = cv.height = THUMB; const c = cv.getContext('2d', LIENZO_CPU), img = c.createImageData(THUMB, THUMB);
       for (let y = 0; y < THUMB; y++) img.data.set(px.subarray((THUMB - 1 - y) * THUMB * 4, (THUMB - y) * THUMB * 4), y * THUMB * 4);   // WebGL lee de abajo arriba
       c.putImageData(img, 0, 0); fin(cv);
     });
   }
-  function showThumb(cv, src) { cv.getContext('2d').drawImage(src, 0, 0); cv.style.display = ''; cv.classList.add('t3d'); const ph = cv.previousElementSibling; if (ph && ph.classList.contains('ph')) ph.style.display = 'none'; }
+  function showThumb(cv, src) { cv.getContext('2d', LIENZO_CPU).drawImage(src, 0, 0); cv.style.display = ''; cv.classList.add('t3d'); const ph = cv.previousElementSibling; if (ph && ph.classList.contains('ph')) ph.style.display = 'none'; }
   function runThumbs() {
     if (thumbBusy) return; thumbBusy = true;
     const step = () => {
@@ -519,14 +519,14 @@
     if (showBand) { show.remove(showBand); showBand.geometry.dispose(); if (showBand.material.map) showBand.material.map.dispose(); if (showBand.material.alphaMap) showBand.material.alphaMap.dispose(); showBand.material.dispose(); }
     const t = TRAILS.find(x => x.id === cosNow.trail);
     if (t && t.id !== 'ninguna') {
-      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 16; const c = cv.getContext('2d');
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 16; const c = cv.getContext('2d', LIENZO_CPU);
       const gr = c.createLinearGradient(0, 0, 256, 0);
       const stops = trailColorsOf(t);
       if (t.rb) ['#ff1744', '#ff9100', '#ffea00', '#00e676', '#2979ff', '#d500f9'].forEach((col, k) => gr.addColorStop(k / 5, col)); else if (t.pal) t.pal.forEach((col, k, a) => gr.addColorStop(k / (a.length - 1), col)); else { gr.addColorStop(0, stops[0]); gr.addColorStop(1, stops[1]); }
       c.fillStyle = gr; c.fillRect(0, 0, 256, 16);
       if (t.dash) { c.globalCompositeOperation = 'destination-out'; for (let x = 0; x < 256; x += 40) c.fillRect(x + 20, 0, 20, 16); }
       const tex = canvasTex(cv);
-      const am = document.createElement('canvas'); am.width = 256; am.height = 4; const a2 = am.getContext('2d'); const ag = a2.createLinearGradient(0, 0, 256, 0); ag.addColorStop(0, '#fff'); ag.addColorStop(1, '#000'); a2.fillStyle = ag; a2.fillRect(0, 0, 256, 4);
+      const am = document.createElement('canvas'); am.width = 256; am.height = 4; const a2 = am.getContext('2d', LIENZO_CPU); const ag = a2.createLinearGradient(0, 0, 256, 0); ag.addColorStop(0, '#fff'); ag.addColorStop(1, '#000'); a2.fillStyle = ag; a2.fillRect(0, 0, 256, 4);
       const w = t.w || 1;
       showBand = new THREE.Mesh(new THREE.PlaneGeometry(3.2, w), new THREE.MeshBasicMaterial({ map: tex, alphaMap: canvasTex(am, false), transparent: true, depthWrite: false, side: THREE.DoubleSide }));
       showBand.position.set(1.85, 0, -0.4); show.add(showBand);
