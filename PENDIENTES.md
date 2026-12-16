@@ -17,3 +17,9 @@ Lo que no se ha podido hacer (o solo en parte), con el motivo.
 - **Estado:** no hecho.
 - **Motivo:** el juego no usa texturas de imagen: todas se dibujan por código en un lienzo (césped, piedra, madera…), así que no hay nada que convertir a KTX2. Las texturas PBR CC0 del bloque 3.1 (ambientCG, Poly Haven) no se pueden descargar desde esta máquina (dominios bloqueados por la red).
 - **Cómo hacerlo:** descargar los 1K (albedo, normal, rugosidad) de los materiales elegidos, convertirlos con `toktx --t2 --encode uastc --genmipmap` (o `basisu`), dejarlos en `vite/public/texturas/<mundo>/` y cargarlos con `KTX2Loader` (`three/addons/loaders/KTX2Loader.js`, con el transcodificador de `three/examples/jsm/libs/basis/`) al entrar en cada mundo.
+
+## 3.11 · Recalcular las tablas de la carrera con un solver
+- **Estado:** `build-progression.js` vuelto a ejecutar (85 s). Las tablas salen idénticas a las de `00c-progresion-tablas.js` (solo cambia la fecha de la cabecera), así que no se ha tocado el archivo.
+- **Motivo:** el repositorio no tiene el solver que generó `HOLE_MIN` (`--solver` es opcional y ningún `solver.js` existe). Sin él, las tablas salen del predictor, que no depende de la física, así que la física v3 no cambia nada.
+- **Impacto:** con la física v3 el piloto automático gasta ~11 % más golpes (97 contra 87 en 20 hoyos); los pares siguen siendo los de la v1. Las estrellas usan el par, así que la carrera es algo más exigente.
+- **Cómo hacerlo:** escribir `herramientas/progresion/solver.js` que exporte `solve(hoyo)` usando `simulateShot` con `pv: 3` (búsqueda en rejilla de ángulo × potencia, profundidad 3) y ejecutar `node herramientas/progresion/build-progression.js --gen herramientas/progresion/generator.js --solver herramientas/progresion/solver.js --out prog-out`; después copiar `prog-out/tables.js` a `juego/js/00c-progresion-tablas.js` y regenerar la referencia de determinismo de la carrera.
