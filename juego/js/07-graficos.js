@@ -255,6 +255,20 @@
     if (!sides || sides[2]) quad(Bside, [x1, base, z1], [x0, base, z1], [x0, h01, z1], [x1, h11, z1], sideC, [0, 0, 1], uvZ);
     if (!sides || sides[3]) quad(Bside, [x0, base, z1], [x0, base, z0], [x0, h00, z0], [x0, h01, z1], sideC, [-1, 0, 0], uvX);
   }
+  // prisma con chaflán de b unidades en las aristas de arriba (muros): los lados suben hasta h − b, la cara de arriba
+  // se mete b hacia dentro y cuatro caras a 45° unen las dos. Las esquinas quedan cerradas (inglete).
+  function prismChaflan(Btop, Bside, x0, x1, z0, z1, h00, h10, h01, h11, base, topC, sideC, b) {
+    const a00 = h00 - b, a10 = h10 - b, a01 = h01 - b, a11 = h11 - b;
+    quad(Bside, [x0, base, z0], [x1, base, z0], [x1, a10, z0], [x0, a00, z0], sideC, [0, 0, -1], uvZ);
+    quad(Bside, [x1, base, z0], [x1, base, z1], [x1, a11, z1], [x1, a10, z0], sideC, [1, 0, 0], uvX);
+    quad(Bside, [x1, base, z1], [x0, base, z1], [x0, a01, z1], [x1, a11, z1], sideC, [0, 0, 1], uvZ);
+    quad(Bside, [x0, base, z1], [x0, base, z0], [x0, a00, z0], [x0, a01, z1], sideC, [-1, 0, 0], uvX);
+    quad(Btop, [x0 + b, h00, z0 + b], [x0 + b, h01, z1 - b], [x1 - b, h11, z1 - b], [x1 - b, h10, z0 + b], topC, [0, 1, 0], uvTop);
+    quad(Btop, [x0, a00, z0], [x1, a10, z0], [x1 - b, h10, z0 + b], [x0 + b, h00, z0 + b], topC, [0, 1, -1], uvTop);
+    quad(Btop, [x1, a10, z0], [x1, a11, z1], [x1 - b, h11, z1 - b], [x1 - b, h10, z0 + b], topC, [1, 1, 0], uvTop);
+    quad(Btop, [x1, a11, z1], [x0, a01, z1], [x0 + b, h01, z1 - b], [x1 - b, h11, z1 - b], topC, [0, 1, 1], uvTop);
+    quad(Btop, [x0, a01, z1], [x0, a00, z0], [x0 + b, h00, z0 + b], [x0 + b, h01, z1 - b], topC, [-1, 1, 0], uvTop);
+  }
   const newBuf = () => ({ P: [], N: [], C: [], U: [] });
   function geomFrom(B) {
     const g = new THREE.BufferGeometry();

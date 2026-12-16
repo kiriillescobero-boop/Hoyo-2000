@@ -102,7 +102,7 @@
       for (const w of c.walls) {
         let h00, h10, h01, h11;
         if (w.axis === 'x') { h00 = w.tA; h10 = w.tA; h01 = w.tB; h11 = w.tB; } else { h00 = w.tA; h10 = w.tB; h01 = w.tA; h11 = w.tB; }
-        prism(Bt, Bw, w.x0, w.x1, w.z0, w.z1, h00, h10, h01, h11, w.y0, ct, cw, null);
+        prismChaflan(Bt, Bw, w.x0, w.x1, w.z0, w.z1, h00, h10, h01, h11, w.y0, ct, cw, 0.02);   // chaflán de 0,02 en la arista de arriba
       }
       const opts = { map: makeTex(wallTex), vertexColors: true, roughness: wallTex === 'ice' ? 0.25 : 0.75, metalness: 0.02 };
       if (theme.wallEmissive) { opts.emissive = new THREE.Color(theme.wallEmissive); opts.emissiveIntensity = 0.55; }
