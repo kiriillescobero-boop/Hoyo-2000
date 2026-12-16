@@ -131,7 +131,7 @@
     // diorama del siguiente hoyo: la cámara orbita despacio (updateCamera, estado 'menu')
     if (!course || course.n !== n || mode !== 'preview' || renderMode !== 'course') {
       renderMode = 'course'; mode = 'preview';
-      try { buildCourse(c); } catch (e) { }
+      try { buildCourse(Object.assign({}, c, { hora: horaDeCampo(n) })); } catch (e) { }
     }
     state = 'menu'; mode = 'preview'; if (player) player.root.visible = true;
   }

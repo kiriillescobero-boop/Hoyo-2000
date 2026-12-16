@@ -96,6 +96,17 @@
     d.visible = true; d.position.set(-sombra.off.x / h * lado, (suelo + 0.006 - y) / s, -sombra.off.z / h * lado);
     d.scale.set(3.4 * k, 3.4 * k, 1); d.material.opacity = 1 / (k * k);
   }
+  // hora del día por campo de 9 hoyos de la carrera: elevación y acimut del sol (grados), color e intensidad del sol,
+  // tinte del cielo y de la niebla, y luz ambiente. 'dia' es el aspecto de siempre (hoyos del diario, comunidad…)
+  const HORAS = {
+    dia: { elev: 56, az: 29, sol: '#fff2dc', int: 2.4, tinte: null, t: 0, hemi: 0.45, exp: 1.05 },
+    manana: { elev: 34, az: 75, sol: '#ffe8c8', int: 2.2, tinte: '#ffe2b8', t: 0.14, hemi: 0.5, exp: 1.05 },
+    mediodia: { elev: 68, az: 20, sol: '#fffaf0', int: 2.6, tinte: '#ffffff', t: 0.06, hemi: 0.42, exp: 1.02 },
+    tarde: { elev: 30, az: -35, sol: '#ffd8a0', int: 2.25, tinte: '#ffcf8f', t: 0.18, hemi: 0.48, exp: 1.05 },
+    atardecer: { elev: 13, az: -60, sol: '#ff9d5c', int: 1.9, tinte: '#ff9a62', t: 0.38, hemi: 0.6, exp: 1.1 }
+  };
+  const HORAS_CAMPO = ['manana', 'mediodia', 'tarde', 'atardecer'];
+  const horaDeCampo = (n) => HORAS_CAMPO[Math.floor((n - 1) / 9) % HORAS_CAMPO.length];
   function buildCourse(c) {
     disposeCourse();
     course = c;
@@ -105,15 +116,21 @@
     const cx = (c.bounds.x0 + c.bounds.x1) / 2, cz = (c.bounds.z0 + c.bounds.z1) / 2;
     const ext = Math.max(c.bounds.x1 - c.bounds.x0, c.bounds.z1 - c.bounds.z0) / 2 + 4;
     fogBase = theme.fog || 0;
+    const H = HORAS[!theme.stars && c.hora ? c.hora : 'dia'] || HORAS.dia;
     const fogCol = new THREE.Color(theme.sky).lerp(new THREE.Color('#ffffff'), theme.stars ? 0 : 0.35);
+    if (H.tinte) fogCol.lerp(new THREE.Color(H.tinte), H.t);
     scene.fog = fogBase > 0 ? new THREE.FogExp2(fogCol, fogBase) : null;
     if (theme.stars) { hemi.color.set('#9aa8d8'); hemi.groundColor.set('#2a2f4a'); hemi.intensity = 1.0; }
-    else { hemi.color.set(theme.sky); hemi.groundColor.set(theme.env === 'ocean' ? theme.water : (theme.ground || theme.side)); hemi.intensity = 0.45; }
-    sun.position.set(cx + ext * 0.9, ext * 1.5 + 6, cz + ext * 0.5); sun.target.position.set(cx, 0, cz);
+    else { hemi.color.set(theme.sky); if (H.tinte) hemi.color.lerp(new THREE.Color(H.tinte), H.t); hemi.groundColor.set(theme.env === 'ocean' ? theme.water : (theme.ground || theme.side)); hemi.intensity = H.hemi; }
+    {
+      const dS = Math.hypot(ext * 0.9, ext * 1.5 + 6, ext * 0.5), el = H.elev * Math.PI / 180, az = H.az * Math.PI / 180;
+      sun.position.set(cx + Math.cos(el) * Math.cos(az) * dS, Math.sin(el) * dS, cz + Math.cos(el) * Math.sin(az) * dS); sun.target.position.set(cx, 0, cz);
+    }
+    renderer.toneMappingExposure = H.exp;
     sun.shadow.camera.left = -ext; sun.shadow.camera.right = ext; sun.shadow.camera.top = ext; sun.shadow.camera.bottom = -ext;
     sun.shadow.camera.near = 1; sun.shadow.camera.far = ext * 4 + 20; sun.shadow.camera.updateProjectionMatrix();
-    sun.intensity = theme.stars ? 2.2 : 2.4; sun.color.set(theme.stars ? '#dde3ff' : '#fff2dc');
-    const sky = buildSky(theme); skyDome = sky.dome; courseGroup.add(skyDome); track(sky.tex);
+    sun.intensity = theme.stars ? 2.2 : H.int; sun.color.set(theme.stars ? '#dde3ff' : H.sol);
+    const sky = buildSky(theme, H); skyDome = sky.dome; courseGroup.add(skyDome); track(sky.tex);
 
     const wallTex = theme.wallStyle === 'wood' ? 'wood' : (theme.wallStyle === 'ice' ? 'ice' : (theme.wallStyle === 'neon' ? 'neon' : 'stone'));
     {

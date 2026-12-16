@@ -4,6 +4,7 @@
     const add = (ge, m, x, y, z, rx, ry, rz, sx, sy, sz) => { const o = new THREE.Mesh(ge, m); o.position.set(x, y, z); if (rx || ry || rz) o.rotation.set(rx || 0, ry || 0, rz || 0); if (sx) o.scale.set(sx, sy || sx, sz || sx); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
     const h = Math.abs(Math.sin(p.x * 12.9898 + p.z * 78.233) * 43758.5453) % 1;
     const pick = (arr) => arr[Math.floor(h * arr.length) % arr.length];
+    g.userData.tipo = p.type;
     switch (p.type) {
       case 'tree': add(geo('cyl', 0.08, 0.12, 0.7), stdMat('#6d4c41'), 0, 0.35, 0); add(geo('sphere', 0.5), stdMat(pick(['#2e7d32', '#33691e', '#388e3c']), { roughness: 1 }), 0, 0.95, 0); add(geo('sphere', 0.34), stdMat('#43a047', { roughness: 1 }), 0.25, 1.15, 0.12); add(geo('sphere', 0.3), stdMat('#2e7d32', { roughness: 1 }), -0.22, 1.05, -0.15); break;
       case 'pine': add(geo('cyl', 0.08, 0.11, 0.6), stdMat('#5d4037'), 0, 0.3, 0); add(geo('cone', 0.55, 0.9), stdMat('#1b5e20', { roughness: 1 }), 0, 0.95, 0); add(geo('cone', 0.42, 0.8), stdMat('#2e7d32', { roughness: 1 }), 0, 1.45, 0); add(geo('cone', 0.28, 0.7), stdMat('#388e3c', { roughness: 1 }), 0, 1.95, 0); break;
@@ -51,14 +52,36 @@
   // arbustos…): de cientos de llamadas de dibujo a unas pocas decenas. Cada decoración guarda sus instancias para
   // poder esconderla (escala 0) cuando la cámara se mete dentro.
   const _m0 = new THREE.Matrix4().makeScale(0, 0, 0);
+  const VEGETAL = { tree: 1, pine: 1, snowpine: 1, palm: 1, bush: 1, flower: 1, cherry: 1, reed: 1, coral: 1 };
+  const VIENTO_T = { value: 0 }, mecidos = new Map();
+  // copia del material con el balanceo en el vertex shader (onBeforeCompile). La amplitud crece con la altura de la
+  // pieza y, dentro de ella, con la altura del vértice; la fase sale de la posición de cada instancia.
+  function materialMecido(base, alto) {
+    const k = base.uuid + '|' + alto; let m = mecidos.get(k); if (m) return m;
+    m = base.clone(); const amp = { value: 0.022 * Math.pow(alto, 1.5) };
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uVientoT = VIENTO_T; sh.uniforms.uVientoA = amp;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVientoT;\nuniform float uVientoA;')
+        .replace('#include <begin_vertex>', ['#include <begin_vertex>', '#ifdef USE_INSTANCING',
+          ' { vec3 ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]); float fa = ip.x * 0.71 + ip.z * 0.93;',
+          '   float w = uVientoA * (1.0 + 0.6 * clamp(position.y * 2.0, -0.5, 1.0));',
+          '   transformed.x += (sin(uVientoT * 1.6 + fa) + 0.35 * sin(uVientoT * 3.7 + fa * 2.1)) * w;',
+          '   transformed.z += cos(uVientoT * 1.25 + fa * 1.3) * w * 0.6; }', '#endif'].join('\n'));
+    };
+    m.customProgramCacheKey = () => 'mecido';
+    mecidos.set(k, m); return m;
+  }
   function instanciarProps(grupos, padre, sinSombra) {
     const lotes = new Map();
     grupos.forEach((g, pi) => {
       g.updateMatrixWorld(true);
+      const vegetal = VEGETAL[g.userData.tipo];
       g.traverse(o => {
         if (!o.isMesh) return;
-        const k = o.geometry.uuid + '|' + o.material.uuid;
-        let L = lotes.get(k); if (!L) lotes.set(k, L = { geo: o.geometry, mat: o.material, it: [] });
+        // las plantas se mecen: cada pieza según su altura sobre el suelo (el tronco apenas, la copa más)
+        const alto = vegetal ? Math.round(Math.max(0, o.position.y) * 10) / 10 : -1;
+        const k = o.geometry.uuid + '|' + o.material.uuid + '|' + alto;
+        let L = lotes.get(k); if (!L) lotes.set(k, L = { geo: o.geometry, mat: alto > 0.1 ? materialMecido(o.material, alto) : o.material, it: [] });
         L.it.push({ m: o.matrixWorld.clone(), p: pi });
       });
     });
@@ -81,11 +104,13 @@
     }
   }
 
-  function buildSky(theme) {
+  let envClave = '';
+  function buildSky(theme, H) {
     const cv = document.createElement('canvas'); cv.width = 2; cv.height = 512; const ctx = cv.getContext('2d', LIENZO_CPU);
     const sky = new THREE.Color(theme.sky);
     const top = theme.stars ? sky.clone().multiplyScalar(0.6) : sky.clone().lerp(new THREE.Color('#1c4f9c'), 0.35);
     const hor = theme.stars ? sky.clone().lerp(new THREE.Color('#223060'), 0.5) : sky.clone().lerp(new THREE.Color('#ffffff'), 0.5);
+    if (H && H.tinte && !theme.stars) { const tn = new THREE.Color(H.tinte); hor.lerp(tn, Math.min(0.85, H.t * 2.2)); top.lerp(tn, H.t * 0.5); }
     const gnd = new THREE.Color(theme.env === 'ocean' ? theme.water : (theme.ground || theme.sky)).multiplyScalar(0.85);
     const g = ctx.createLinearGradient(0, 0, 0, 512);
     g.addColorStop(0, '#' + top.getHexString()); g.addColorStop(0.49, '#' + hor.getHexString()); g.addColorStop(0.52, '#' + gnd.getHexString()); g.addColorStop(1, '#' + gnd.getHexString());
@@ -93,13 +118,18 @@
     const tex = canvasTex(cv);
     const dome = new THREE.Mesh(new THREE.SphereGeometry(600, 24, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
     dome.renderOrder = -10;
+    // el mapa de entorno (PMREM) solo se rehace al cambiar de mundo o de hora, es decir, de campo; no en cada hoyo
+    const clave = theme.name + '|' + (H ? H.elev + ',' + H.az + ',' + H.tinte : '');
+    if (clave === envClave && envTex) { scene.environment = envTex; return { dome, tex }; }
+    envClave = clave;
     try {
       const es = new THREE.Scene();
       const d2 = new THREE.Mesh(new THREE.SphereGeometry(50, 16, 12), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide })); es.add(d2);
       const sb = new THREE.Mesh(new THREE.SphereGeometry(6, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff').multiplyScalar(theme.stars ? 2 : 4) }));
       sb.position.copy(sun.position.clone().sub(sun.target.position).normalize().multiplyScalar(40)); es.add(sb);
       const rt = pmrem.fromScene(es, 0.05); if (envTex) envTex.dispose(); envTex = rt.texture; scene.environment = envTex;
-    } catch (e) { scene.environment = null; }
+      es.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+    } catch (e) { scene.environment = null; envClave = ''; }
     return { dome, tex };
   }
 

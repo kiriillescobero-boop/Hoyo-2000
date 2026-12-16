@@ -115,7 +115,7 @@
     mode = 'career';
     const firstTime = !save.holes[n];
     // la carrera usa la física 3 (copia superficial: careerHole guarda los hoyos en caché y el multijugador los usa con la 1)
-    const c = Object.assign({}, careerHole(n), { pv: FISICA_CARRERA }), w = Math.floor((n - 1) / G.PER_WORLD) + 1;
+    const c = Object.assign({}, careerHole(n), { pv: FISICA_CARRERA, hora: horaDeCampo(n) }), w = Math.floor((n - 1) / G.PER_WORLD) + 1;
     // la primera vez que se entra en un mundo hay presentación (vuelo de cámara con su nombre y su mecánica)
     const nuevoMundo = !save.mundos[w];
     if (nuevoMundo) { save.mundos[w] = 1; persist(); }

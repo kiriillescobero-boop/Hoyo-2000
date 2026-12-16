@@ -35,7 +35,7 @@
     const unl = isUnlocked(careerSel);
     $('#careerPlay').disabled = !unl;
     mode = 'preview';
-    const pc = careerHole(careerSel); buildCourse(pc); state = 'menu';
+    const pc = Object.assign({}, careerHole(careerSel), { hora: horaDeCampo(careerSel) }); buildCourse(pc); state = 'menu';
     if (!open && courseGroup) { for (const o of courseGroup.children) { const big = o === skyDome || (o.geometry && o.geometry.parameters && o.geometry.parameters.width >= 500) || o.isPoints; if (!big) o.visible = false; } if (player) player.root.visible = false; }
     $('#pvTitle').textContent = `Hoyo ${pc.inCampo} · Par ${pc.par}`;
     $('#pvSub').textContent = `${THEMES[pc.world - 1].name} · Hoyo ${careerSel} de ${G.TOTAL}` + (save.holes[careerSel] ? (save.holes[careerSel].s != null ? ` · mejor: ${save.holes[careerSel].s}` : '') : (unl ? '' : ' · 🔒'));

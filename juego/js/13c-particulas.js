@@ -71,7 +71,7 @@
     for (const k in PART) scene.add(PART[k].mesh);
     return PART;
   }
-  const movReducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mqReducido = matchMedia('(prefers-reduced-motion: reduce)'), movReducido = () => mqReducido.matches;
   function actualizarParticulas(dt) { if (PART) for (const k in PART) PART[k].actualizar(dt); }
   function sueloEn(x, z, y) { const c = cellAt(x, z); return c ? heightAtPoint(c, x, z) : y; }
   // al golpear: briznas de césped (10–14) o una nube de arena (20) que salen hacia delante y arriba
