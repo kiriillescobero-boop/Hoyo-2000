@@ -4,12 +4,18 @@
   function applyQuality() {
     const q = save.set.quality;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q === 'baja' ? 0.75 : (q === 'media' ? 1 : 2)));
-    renderer.shadowMap.enabled = !!save.set.shadows && q !== 'baja';
+    renderer.shadowMap.enabled = !!save.set.shadows && q !== 'baja'; renderer.shadowMap.needsUpdate = true;
   }
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // el mapa de sombras no se redibuja solo cada frame: lo pide actualizarSombras() cuando algo ha cambiado
+  renderer.shadowMap.autoUpdate = false;
+  { // contador de veces que se redibuja el mapa de sombras (para las pruebas de rendimiento)
+    const orig = renderer.shadowMap.render.bind(renderer.shadowMap);
+    renderer.shadowMap.render = function (lights, sc, cm) { if (this.enabled && this.needsUpdate && lights.length) renderer.__pasesSombra = (renderer.__pasesSombra || 0) + 1; return orig(lights, sc, cm); };
+  }
   renderer.setClearColor(0x000000, 0);
   applyQuality();
   const scene = new THREE.Scene();

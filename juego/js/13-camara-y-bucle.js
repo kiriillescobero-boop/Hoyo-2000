@@ -92,7 +92,7 @@
       if (state === 'holed') {
         holedT += dt; const t = clamp(holedT / 0.5, 0, 1);
         player.root.position.set(lerp(ball.x, course.hole.x, t), course.hole.y + R - 0.07 - t * 0.3, lerp(ball.z, course.hole.z, t));
-        player.root.scale.setScalar(R * (1 - t * 0.85));
+        player.root.scale.setScalar(R * (1 - t * 0.85)); if (player.sombra) player.sombra.visible = false;
       } else {
         const sp = Math.hypot(ball.vx, ball.vz);
         // la bola rueda: gira solo la esfera (el gorro, la cara y los accesorios van en deco y siguen mirando a la cámara)
@@ -100,6 +100,7 @@
         if (sp > 0.01 && ball.moving) { _axis.set(ball.vz / sp, 0, -ball.vx / sp); _q.setFromAxisAngle(_axis, sp * dt / R); player.ball.quaternion.premultiply(_q); }
         player.root.position.set(ball.x, ball.y, ball.z);
         if (popT > 0) { popT -= dt * 3; player.root.scale.setScalar(R * clamp(1 - popT, 0.05, 1)); } else player.root.scale.setScalar(R);
+        colocarSombraFalsa(player, ball.x, ball.y, ball.z, ball.air || ball.inHole ? null : ball.y - R);
         if (state === 'play') Snd.setRoll(ball.moving && !ball.air ? sp : 0, ball.surface);
       }
       player.deco.rotation.y = Math.atan2(camera.position.x - ball.x, camera.position.z - ball.z);
@@ -147,7 +148,7 @@
       g.x = lerp(g.x, g.tx, f); g.y = lerp(g.y, g.ty, f); g.z = lerp(g.z, g.tz, f);
       // las bolas de los demás también ruedan, según lo que avanzan en pantalla
       { const mx = g.x - ox, mz = g.z - oz, d = Math.hypot(mx, mz); if (d > 1e-5 && g.model.ball) { _axis.set(mz / d, 0, -mx / d); _q.setFromAxisAngle(_axis, d / R); g.model.ball.quaternion.premultiply(_q); } }
-      g.model.root.position.set(g.x, g.y, g.z); g.model.deco.rotation.y = Math.atan2(camera.position.x - g.x, camera.position.z - g.z);
+      g.model.root.position.set(g.x, g.y, g.z); colocarSombraFalsa(g.model, g.x, g.y, g.z, null); g.model.deco.rotation.y = Math.atan2(camera.position.x - g.x, camera.position.z - g.z);
       g.model.root.visible = !g.done && mode === 'online';
     }
     const paused = ui('modalWrap').classList.contains('show') && mode !== 'online' && mode !== 'match';
@@ -215,7 +216,7 @@
     }
     if (mode === 'online' && (state === 'play' || state === 'holed')) { net.tickPos(dt); net.tickAim(dt); }
     specFrame(dt);
-    updateDynamic(dt); updateCamera(dt);
+    updateDynamic(dt); updateCamera(dt); actualizarSombras();
     renderer.render(scene, camera);
   }
 

@@ -27,6 +27,73 @@
     for (const g of ghosts.values()) if (g.model) { disposeBallModel(g.model); g.model = null; }
   }
 
+  // ---------------------------------------------------------------- sombras
+  // El mapa de sombras solo se redibuja cuando hace falta: al montar el hoyo, en cada frame si el hoyo tiene
+  // obstáculos que se mueven, y cuando su cuadro de 12 unidades tiene que ir detrás de la pelota.
+  // El cuadro se mueve a saltos de un texel (en los ejes de la luz) para que las sombras no tiemblen.
+  // Las pelotas no proyectan sombra real: llevan debajo un disco difuminado pegado al suelo.
+  const SOMBRA_MITAD = 6, SOMBRA_MARGEN = 2;
+  const sombra = { off: new THREE.Vector3(), ccx: 0, ccz: 0, ext: 10, ax: NaN, az: NaN, mitad: 0, movil: false };
+  const _lx = new THREE.Vector3(), _ly = new THREE.Vector3(), _lz = new THREE.Vector3(), _arriba = new THREE.Vector3(0, 1, 0);
+  function prepararSombras(cx, cz, ext) {
+    sombra.off.copy(sun.position).sub(sun.target.position);
+    sombra.ccx = cx; sombra.ccz = cz; sombra.ext = ext; sombra.ax = sombra.az = NaN; sombra.mitad = 0;
+    sombra.movil = dyn.movers.length + dyn.doors.length + dyn.spinners.length + dyn.plats.length + dyn.critters.filter(o => o.cr.kind !== 'loop').length > 0;
+    renderer.shadowMap.needsUpdate = true;
+  }
+  function centrarSombra(x, z, mitad) {
+    const sc = sun.shadow.camera, texel = 2 * mitad / sun.shadow.mapSize.x;
+    _lz.copy(sombra.off).normalize(); _lx.crossVectors(_arriba, _lz).normalize(); _ly.crossVectors(_lz, _lx);
+    const px = x * _lx.x + z * _lx.z, py = x * _ly.x + z * _ly.z, pz = x * _lz.x + z * _lz.z;
+    const sx = Math.round(px / texel) * texel, sy = Math.round(py / texel) * texel;
+    sun.target.position.set(0, 0, 0).addScaledVector(_lx, sx).addScaledVector(_ly, sy).addScaledVector(_lz, pz);
+    sun.position.copy(sun.target.position).add(sombra.off);
+    sun.target.updateMatrixWorld();
+    sc.left = -mitad; sc.right = mitad; sc.top = mitad; sc.bottom = -mitad; sc.updateProjectionMatrix();
+  }
+  function actualizarSombras() {
+    if (!course || !renderer.shadowMap.enabled) return;
+    const todo = !player || cam.mode === 'top' || state === 'spectate' || state === 'result' || state === 'holed';
+    let x, z, mitad;
+    if (todo) { x = sombra.ccx; z = sombra.ccz; mitad = sombra.ext; }
+    else {
+      const p = player.root.position; mitad = SOMBRA_MITAD;
+      if (sombra.mitad === mitad && Math.hypot(p.x - sombra.ax, p.z - sombra.az) < SOMBRA_MARGEN) { x = sombra.ax; z = sombra.az; }
+      else { x = p.x; z = p.z; }
+    }
+    if (x !== sombra.ax || z !== sombra.az || mitad !== sombra.mitad) {
+      sombra.ax = x; sombra.az = z; sombra.mitad = mitad; centrarSombra(x, z, mitad);
+      renderer.shadowMap.needsUpdate = true;
+    }
+    if (sombra.movil) renderer.shadowMap.needsUpdate = true;
+  }
+  // disco de sombra falsa para una bola (la del jugador o la de otro)
+  let sombraTex = null;
+  function ponerSombraFalsa(m) {
+    if (!sombraTex) {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d');
+      const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, 'rgba(0,0,0,0.7)'); g.addColorStop(0.4, 'rgba(0,0,0,0.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+      sombraTex = new THREE.CanvasTexture(cv);
+    }
+    m.root.traverse(o => { o.castShadow = false; });
+    const d = new THREE.Mesh(geo('plane', 1, 1), new THREE.MeshBasicMaterial({ map: sombraTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    d.rotation.x = -Math.PI / 2; d.renderOrder = 1; d.userData.sombraFalsa = true; d.visible = false;
+    m.root.add(d); m.sombra = d;
+  }
+  // suelo: altura del suelo bajo la bola si se sabe (bola rodando); si no, se mira la casilla
+  function colocarSombraFalsa(m, x, y, z, suelo) {
+    const d = m && m.sombra; if (!d) return;
+    if (suelo == null) { const c = course && cellAt(x, z); suelo = c && !c.noFloor ? heightAtPoint(c, x, z) : null; }
+    const alto = suelo == null ? 99 : y - R - suelo;
+    if (alto > 2.5 || alto < -0.3) { d.visible = false; return; }
+    const s = m.root.scale.x || 1, k = 1 + Math.max(0, alto) * 1.6;
+    // un poco desplazada hacia donde caen las sombras del sol, para que cuadre con las de los muros
+    const h = Math.hypot(sombra.off.x, sombra.off.z) || 1, lado = 0.55 + Math.max(0, alto) / R * 0.4;
+    d.visible = true; d.position.set(-sombra.off.x / h * lado, (suelo + 0.006 - y) / s, -sombra.off.z / h * lado);
+    d.scale.set(3.4 * k, 3.4 * k, 1); d.material.opacity = 1 / (k * k);
+  }
   function buildCourse(c) {
     disposeCourse();
     course = c;
@@ -227,6 +294,7 @@
     if (theme.env !== 'ocean') for (const p of c.props) { const pg = buildProp(p); propGroups.push(pg); courseGroup.add(pg); }
     buildFieldMeshes(c, courseGroup, () => simTime);
     scene.add(courseGroup);
+    prepararSombras(cx, cz, ext);
 
     if (!aimMesh) {
       aimMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 1), new THREE.MeshBasicMaterial({ map: makeTex('aim'), transparent: true, depthWrite: false, opacity: 0.9 }));
@@ -245,7 +313,7 @@
   }
   function rebuildPlayer(cos, tagName) {
     if (player) disposeBallModel(player);
-    player = makeBallModel(cos || myCos(), R); scene.add(player.root);
+    player = makeBallModel(cos || myCos(), R); ponerSombraFalsa(player); scene.add(player.root);
     if (tagName) { const tag = nameTag(tagName, '#b2ff59'); tag.position.y = 2.6; player.root.add(tag); }
     trail.style = cos && cos.trail ? cos.trail : save.eq.trail;
   }

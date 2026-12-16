@@ -360,7 +360,7 @@
     if (m.root.parent) m.root.parent.remove(m.root);
     m.root.traverse(o => {
       if (o.isSprite) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
-      else if (o.isMesh && (o === m.ball || o.userData.faceShell)) o.material.dispose();
+      else if (o.isMesh && (o === m.ball || o.userData.faceShell || o.userData.sombraFalsa)) o.material.dispose();
     });
   }
   function makeBallModel(cos, r) {

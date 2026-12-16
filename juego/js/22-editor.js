@@ -293,6 +293,7 @@
       const t = TOOLS.find(x => x.id === edTool);
       edv.cursor.material.color.set(edPaint === 'erase' || edTool === 'erase' || edTool === 'eraseObj' ? '#ff5252' : (t && t.col && t.col !== '#ffffff' ? t.col : '#ffeb3b'));
     } else edv.cursor.visible = false;
+    renderer.shadowMap.needsUpdate = true;  // en el editor la escena cambia a cada clic: sombras siempre al día
     renderer.render(scene, camera);
   }
   function edPick(e) {
