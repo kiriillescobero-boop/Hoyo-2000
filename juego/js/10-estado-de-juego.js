@@ -48,7 +48,7 @@
 
     const wallTex = theme.wallStyle === 'wood' ? 'wood' : (theme.wallStyle === 'ice' ? 'ice' : (theme.wallStyle === 'neon' ? 'neon' : 'stone'));
     {
-      const Bg = newBuf(), Bs = newBuf(), Bside = newBuf();
+      const Bg = newBuf(), Bs = newBuf(), Bside = newBuf(), Bi = newBuf();
       const cF = new THREE.Color(theme.floor), cF2 = new THREE.Color(theme.floor2 || theme.floor), cSide = new THREE.Color(theme.side);
       const sideCol = wallTex === 'stone' ? new THREE.Color(theme.wall).multiplyScalar(0.92) : cSide;
       // oclusión ambiental horneada: el suelo se oscurece junto a los muros (×0,72 en las esquinas de la casilla que tocan
@@ -85,12 +85,15 @@
         const nb = (di, dj) => c.cells.get(ckey(i + di, j + dj));
         const same = (n, pa, pb, ha, hb) => n && Math.abs(heightAtPoint(n, pa[0], pa[1]) - ha) < 1e-4 && Math.abs(heightAtPoint(n, pb[0], pb[1]) - hb) < 1e-4 && n.type !== 'water' && cell.type !== 'water';
         const sides = [!same(nb(0, -1), [i, j], [i + 1, j], h00, h10), !same(nb(1, 0), [i + 1, j], [i + 1, j + 1], h10, h11), !same(nb(0, 1), [i + 1, j + 1], [i, j + 1], h11, h01), !same(nb(-1, 0), [i, j + 1], [i, j], h01, h00)];
-        prism(SPECIAL[cell.type] ? Bs : Bg, Bside, i, i + 1, j, j + 1, h00, h10, h01, h11, G.BASE_Y, top, sideCol, sides, aoDe(cell));
+        prism(cell.type === 'ice' ? Bi : (SPECIAL[cell.type] ? Bs : Bg), Bside, i, i + 1, j, j + 1, h00, h10, h01, h11, G.BASE_Y, top, sideCol, sides, aoDe(cell));
       }
       const mg = new THREE.Mesh(track(geomFrom(Bg)), track(new THREE.MeshStandardMaterial({ map: makeTex('grass'), vertexColors: true, roughness: 0.95, metalness: 0 })));
       mg.receiveShadow = true; mg.castShadow = true; mg.userData.floor = true; courseGroup.add(mg);
       if (Bs.P.length) { const ms = new THREE.Mesh(track(geomFrom(Bs)), track(new THREE.MeshStandardMaterial({ map: makeTex('fine'), vertexColors: true, roughness: 0.9 }))); ms.receiveShadow = true; ms.userData.floor = true; courseGroup.add(ms); }
-      const mside = new THREE.Mesh(track(geomFrom(Bside)), track(new THREE.MeshStandardMaterial({ map: makeTex(wallTex === 'neon' ? 'fine' : wallTex), vertexColors: true, roughness: 0.85 })));
+      if (Bi.P.length) { const mi = new THREE.Mesh(track(geomFrom(Bi)), track(new THREE.MeshStandardMaterial({ map: makeTex('fine'), vertexColors: true, roughness: SUPERFICIE.ice.roughness }))); mi.receiveShadow = true; mi.userData.floor = true; courseGroup.add(mi); }
+      const supL = SUPERFICIE[wallTex] || {}, optL = { map: makeTex(wallTex === 'neon' ? 'fine' : wallTex), vertexColors: true, roughness: supL.roughness != null ? supL.roughness : 0.85 };
+      if (supL.clearcoat) optL.clearcoat = supL.clearcoat;
+      const mside = new THREE.Mesh(track(geomFrom(Bside)), track(supL.clearcoat ? new THREE.MeshPhysicalMaterial(optL) : new THREE.MeshStandardMaterial(optL)));
       mside.receiveShadow = true; mside.castShadow = true; mside.userData.floor = true; courseGroup.add(mside);
     }
     for (const cell of c.cells.values()) if (cell.type === 'water') {
@@ -104,10 +107,13 @@
         if (w.axis === 'x') { h00 = w.tA; h10 = w.tA; h01 = w.tB; h11 = w.tB; } else { h00 = w.tA; h10 = w.tB; h01 = w.tA; h11 = w.tB; }
         prismChaflan(Bt, Bw, w.x0, w.x1, w.z0, w.z1, h00, h10, h01, h11, w.y0, ct, cw, 0.02);   // chaflán de 0,02 en la arista de arriba
       }
-      const opts = { map: makeTex(wallTex), vertexColors: true, roughness: wallTex === 'ice' ? 0.25 : 0.75, metalness: 0.02 };
-      if (theme.wallEmissive) { opts.emissive = new THREE.Color(theme.wallEmissive); opts.emissiveIntensity = 0.55; }
-      const mw = new THREE.Mesh(track(geomFrom(Bw)), track(new THREE.MeshStandardMaterial(opts))); mw.receiveShadow = true; mw.castShadow = true; courseGroup.add(mw);
-      const mt = new THREE.Mesh(track(geomFrom(Bt)), track(new THREE.MeshStandardMaterial(Object.assign({}, opts, { roughness: 0.6 })))); mt.receiveShadow = true; mt.castShadow = true; courseGroup.add(mt);
+      const sup = SUPERFICIE[wallTex] || {};
+      const opts = { map: makeTex(wallTex), vertexColors: true, roughness: sup.roughness != null ? sup.roughness : 0.75, metalness: 0.02 };
+      if (theme.wallEmissive) { opts.emissive = new THREE.Color(theme.wallEmissive); opts.emissiveIntensity = sup.emissiveIntensity || 0.55; if (sup.emissiveIntensity) opts.emissiveMap = opts.map; }
+      if (sup.clearcoat) opts.clearcoat = sup.clearcoat;
+      const MatMuro = sup.clearcoat ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
+      const mw = new THREE.Mesh(track(geomFrom(Bw)), track(new MatMuro(opts))); mw.receiveShadow = true; mw.castShadow = true; courseGroup.add(mw);
+      const mt = new THREE.Mesh(track(geomFrom(Bt)), track(new MatMuro(Object.assign({}, opts, { roughness: sup.roughness != null ? sup.roughness : 0.6 })))); mt.receiveShadow = true; mt.castShadow = true; courseGroup.add(mt);
     }
     for (const cell of c.cells.values()) {
       let tex = null, rot = 0;
@@ -129,7 +135,7 @@
     { const s = c.start; const m = new THREE.Mesh(geo('plane', 1, 1), overlayMat('startShade')); m.rotation.x = -Math.PI / 2; m.position.set(Math.floor(s.x) + 0.5, s.y + 0.004, Math.floor(s.z) + 0.5); courseGroup.add(m); }
     const cup = new THREE.Mesh(geo('plane', G.HOLE_R * 2 / 0.92, G.HOLE_R * 2 / 0.92), overlayMat('cup')); cup.rotation.x = -Math.PI / 2; cup.position.set(c.hole.x, c.hole.y + 0.006, c.hole.z); courseGroup.add(cup);
     flagGroup = new THREE.Group();
-    const pole = new THREE.Mesh(geo('cyl', 0.014, 0.016, 1.1), stdMat('#f0f0f0', { roughness: 0.3, metalness: 0.4 })); pole.position.y = 0.55; pole.castShadow = true; flagGroup.add(pole);
+    const pole = new THREE.Mesh(geo('cyl', 0.014, 0.016, 1.1), stdMat('#f0f0f0', { roughness: 0.25, metalness: 1 })); pole.position.y = 0.55; pole.castShadow = true; flagGroup.add(pole);
     for (let k = 0; k < 5; k++) { const st = new THREE.Mesh(geo('cyl', 0.017, 0.017, 0.11), stdMat('#e53935')); st.position.y = 0.11 + k * 0.22; flagGroup.add(st); }
     const flagGeo = track(new THREE.PlaneGeometry(0.42, 0.26, 12, 4)); flagGeo.translate(0.21, 0, 0);
     const ft = track(flagTex(c.inCampo || c.n || 1));
@@ -144,8 +150,10 @@
       const top = new THREE.Mesh(geo('cyl', b.r * 0.72, b.r * 0.72, 0.05), stdMat('#fafafa', { roughness: 0.3 })); top.position.set(b.x, b.y + 0.32, b.z); courseGroup.add(top);
       b.mesh = m;
     }
-    const crateMat = track(new THREE.MeshStandardMaterial({ map: makeTex('crate'), roughness: 0.85 }));
-    const blockMat = track(new THREE.MeshStandardMaterial({ map: makeTex(wallTex), color: new THREE.Color(theme.wall), roughness: 0.75 }));
+    const crateMat = track(new THREE.MeshPhysicalMaterial(Object.assign({ map: makeTex('crate') }, MADERA)));
+    const supB = SUPERFICIE[wallTex] || {}, optB = { map: makeTex(wallTex), color: new THREE.Color(theme.wall), roughness: supB.roughness != null ? supB.roughness : 0.75 };
+    if (supB.clearcoat) optB.clearcoat = supB.clearcoat;
+    const blockMat = track(supB.clearcoat ? new THREE.MeshPhysicalMaterial(optB) : new THREE.MeshStandardMaterial(optB));
     for (const b of c.blocks) {
       if (b.kind === 'mill') continue;            // los pilares del molino los dibuja el propio molino
       const w = b.x1 - b.x0, d = b.z1 - b.z0, h = b.y1 - b.y0;
@@ -172,7 +180,7 @@
     for (const p of (c.plats || [])) {
       const grp = new THREE.Group();
       const w = p.x1 - p.x0, dd = p.z1 - p.z0;
-      const top = new THREE.Mesh(geo('box', 1, 1, 1), stdMat('#c98a4b', { map: makeTex('wood'), roughness: 0.7 })); top.scale.set(w, 0.16, dd); top.position.y = -0.08; top.castShadow = true; top.receiveShadow = true; grp.add(top);
+      const top = new THREE.Mesh(geo('box', 1, 1, 1), physMat('#c98a4b', Object.assign({ map: makeTex('wood') }, MADERA))); top.scale.set(w, 0.16, dd); top.position.y = -0.08; top.castShadow = true; top.receiveShadow = true; grp.add(top);
       const rim = new THREE.Mesh(geo('box', 1, 1, 1), stdMat('#ffca28', { roughness: 0.5 })); rim.scale.set(w + 0.04, 0.06, dd + 0.04); rim.position.y = -0.2; grp.add(rim);
       grp.position.set((p.x0 + p.x1) / 2, p.y, (p.z0 + p.z1) / 2); courseGroup.add(grp);
       dyn.plats.push({ p, grp, bx: grp.position.x, bz: grp.position.z });
@@ -289,7 +297,7 @@
       }
     } else if (cr.kind === 'pendulum') {
       // arco de madera a los lados del camino y el mazo colgando del centro
-      const madera = stdMat('#8d6e63', { map: makeTex('wood'), roughness: 0.7 }), metal = stdMat('#90a4ae', { metalness: 0.7, roughness: 0.35 });
+      const madera = physMat('#8d6e63', Object.assign({ map: makeTex('wood') }, MADERA)), metal = stdMat('#90a4ae', { metalness: 0.7, roughness: 0.35 });
       const py = cr.L + 0.18, side = (v) => cr.axis === 'x' ? [v, 0] : [0, v];
       for (const s of [-1, 1]) { const [px, pz] = side(s * (cr.half + 0.03)); add(grp, geo('box', 0.09, py + 0.12, 0.09), madera, px, (py + 0.12) / 2, pz); }
       add(grp, geo('box', cr.axis === 'x' ? cr.half * 2 + 0.2 : 0.11, 0.11, cr.axis === 'z' ? cr.half * 2 + 0.2 : 0.11), madera, 0, py + 0.06, 0);
@@ -319,7 +327,7 @@
       }
     } else if (cr.kind === 'windmill') {
       // torre con túnel, tejado cónico y aspas delante (giran alrededor del eje del camino)
-      const pared = stdMat('#fff3e0', { roughness: 0.85 }), tejado = stdMat('#c62828', { roughness: 0.6 }), madera = stdMat('#795548', { roughness: 0.7 });
+      const pared = stdMat('#fff3e0', { roughness: 0.85 }), tejado = stdMat('#c62828', { roughness: 0.6 }), madera = physMat('#795548', MADERA);
       const alongX = cr.fx !== 0, H = 0.8, side = (cr.half - cr.tw);
       for (const s of [-1, 1]) {
         const c0 = s * (cr.tw + side / 2);

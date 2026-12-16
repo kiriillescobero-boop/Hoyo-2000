@@ -282,6 +282,15 @@
     if (!matCache[key]) matCache[key] = new THREE.MeshStandardMaterial(Object.assign({ color: new THREE.Color(hex), roughness: 0.8, metalness: 0.05 }, opts || {}));
     return matCache[key];
   }
+  // madera con barniz: MeshPhysicalMaterial (el clearcoat no existe en MeshStandardMaterial)
+  function physMat(hex, opts) {
+    const key = 'phys' + hex + JSON.stringify(opts || {}, (k, v) => (v && v.isColor) ? v.getHexString() : (v && v.isTexture ? v.uuid : v));
+    if (!matCache[key]) matCache[key] = new THREE.MeshPhysicalMaterial(Object.assign({ color: new THREE.Color(hex), roughness: 0.6, clearcoat: 0.3, metalness: 0 }, opts || {}));
+    return matCache[key];
+  }
+  // materiales por superficie: piedra rugosa, madera barnizada, hielo pulido y neón que brilla de verdad
+  const SUPERFICIE = { stone: { roughness: 0.9 }, wood: { roughness: 0.6, clearcoat: 0.3 }, ice: { roughness: 0.08 }, neon: { emissiveIntensity: 2 } };
+  const MADERA = { roughness: 0.6, clearcoat: 0.3 };
   const geoCache = {};
   function geo(kind, a, b, c, d, e) {
     const key = [kind, a, b, c, d, e].join('|');
