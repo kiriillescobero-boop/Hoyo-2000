@@ -13,6 +13,25 @@
     const a = r.pts[i - 1], b = r.pts[i], u = r.L[i] > r.L[i - 1] ? (d - r.L[i - 1]) / (r.L[i] - r.L[i - 1]) : 0;
     return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
   }
+  // ---------------------------------------------------------------- temblor de cámara por "trauma"
+  // Golpes de más del 80 % y choques de más de 4 u/s suman trauma (0–1). El temblor es trauma², el trauma baja 1,6 por
+  // segundo, desplaza la cámara como mucho 0,05 unidades y la gira unos 1,4°. Se aplica DESPUÉS del seguimiento de
+  // cámara y se quita antes del siguiente, así no se acumula. Con «reducir movimiento» en el sistema no tiembla nunca.
+  const temblor = { t: 0, off: new THREE.Vector3(), sinMov: typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null };
+  function sacudir(x) { if (temblor.sinMov && temblor.sinMov.matches) return; temblor.t = Math.min(1, temblor.t + x); }
+  function quitarTemblor() { if (temblor.off.lengthSq()) { camera.position.sub(temblor.off); temblor.off.set(0, 0, 0); } }
+  function aplicarTemblor(dt) {
+    if (temblor.t <= 0) return;
+    temblor.t = Math.max(0, temblor.t - 1.6 * dt);
+    const s = temblor.t * temblor.t, w = performance.now() / 1000;
+    // ruido suave hecho con senos de frecuencias distintas (no usa Math.random)
+    const n = (a, b, c) => Math.sin(w * a + b) * 0.6 + Math.sin(w * c + b * 1.7) * 0.4;
+    temblor.off.set(n(37, 0.3, 59), n(41, 1.1, 67), n(43, 2.3, 53));
+    if (temblor.off.length() > 1) temblor.off.normalize();
+    temblor.off.multiplyScalar(0.05 * s);
+    camera.position.add(temblor.off);
+    camera.rotateZ(1.4 * Math.PI / 180 * s * n(31, 4.2, 47));
+  }
   function updateCamera(dt) {
     const c = course; if (!c) return;
     const cx = (c.bounds.x0 + c.bounds.x1) / 2, cz = (c.bounds.z0 + c.bounds.z1) / 2;
@@ -216,7 +235,7 @@
     }
     if (mode === 'online' && (state === 'play' || state === 'holed')) { net.tickPos(dt); net.tickAim(dt); }
     specFrame(dt);
-    updateDynamic(dt); updateCamera(dt); actualizarSombras();
+    quitarTemblor(); updateDynamic(dt); updateCamera(dt); aplicarTemblor(dt); actualizarSombras();
     renderer.render(scene, camera);
   }
 

@@ -10,7 +10,7 @@
     ball.moving = true; ball.movingTime = 0; ball.jumpCell = null; ball.inHole = false; ball.tBase = null; ball.escaped = false; ball.vyr = 0; ball.loop = null;
     if (!ball.ridePlat && cellAt(ball.x, ball.z)) ball.safe = { x: ball.x, y: ball.y, z: ball.z };
     ball.ridePlat = null;
-    strokes++; clockOn = true; updateHUD(); Snd.hit(power); if (!byBot) Haptic.golpe(power); hs.strokeWall = false; msEv('shots');
+    strokes++; clockOn = true; updateHUD(); Snd.hit(power); if (!byBot) { Haptic.golpe(power); if (power > 0.8) sacudir(0.35 + (power - 0.8) / 0.2 * 0.35); } hs.strokeWall = false; msEv('shots');
     aim.dragging = false; aimMesh.visible = false; guideMesh.count = 0;
     aim.angle = Math.atan2(dx, dz);
     hideHint();
