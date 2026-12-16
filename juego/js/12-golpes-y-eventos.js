@@ -9,6 +9,7 @@
     const sp = MIN_SPEED + power * (MAX_SPEED - MIN_SPEED);
     ball.vx = dx * sp; ball.vz = dz * sp; ball.vy = 0;
     ball.moving = true; ball.movingTime = 0; ball.jumpCell = null; ball.inHole = false; ball.tBase = null; ball.escaped = false; ball.vyr = 0; ball.loop = null;
+    ball.slide = true; ball.wR = 0; ball.cap = false; ball.labio = null;   // física 3: sale resbalando, sin girar
     if (!ball.ridePlat && cellAt(ball.x, ball.z)) ball.safe = { x: ball.x, y: ball.y, z: ball.z };
     ball.ridePlat = null;
     aplastar(player, dx, dz); if (!byBot) soltarPotencia(power);
@@ -72,8 +73,10 @@
     if (mode === 'career') {
       st = starsFor(strokes, par);
       const prev = save.holes[course.n];
-      if (!prev) { save.holes[course.n] = { s: strokes, st }; first = true; }
-      else { if (prev.s == null || strokes < prev.s) { prev.s = strokes; improved = true; } if (st > prev.st) prev.st = st; }
+      // pv: versión de la física con la que se hizo la mejor marca (sin pv = física 1, la de antes)
+      const pv = course.pv || 1;
+      if (!prev) { save.holes[course.n] = { s: strokes, st, pv }; first = true; }
+      else { if (prev.s == null || strokes < prev.s) { prev.s = strokes; prev.pv = pv; improved = true; } if (st > prev.st) prev.st = st; }
       coins = first ? 5 + st * 3 + (strokes === 1 ? 25 : 0) : (improved ? 3 : 1);
       xp = 15 + st * 10;
     } else {

@@ -178,6 +178,7 @@
     updateCritters(simTime);
     // flechas de las cintas: avanzan a la velocidad de la cinta (BELT_SPEED) hacia donde apunta cada una (la casilla mide 0,94)
     if (texCache.belt) texCache.belt.offset.y = -((simTime * BELT_SPEED / 0.94) % 1);
+    if (texCache.galon) texCache.galon.offset.y = -((simTime * 0.35) % 1);   // galones de las pendientes, despacio cuesta abajo
     for (const o of dyn.plats) { const off = platOff(o.p, simTime); o.grp.position.x = o.bx + (o.p.axis === 'x' ? off : 0); o.grp.position.z = o.bz + (o.p.axis === 'z' ? off : 0); }
     if (!ball.moving && ball.ridePlat && state === 'play') { const off = platOff(ball.ridePlat, simTime); if (ball.ridePlat.axis === 'x') ball.x = ball.rideBase + off; else ball.z = ball.rideBase + off; }
     for (const f of dyn.flags) {
@@ -204,7 +205,7 @@
         const sp = Math.hypot(ball.vx, ball.vz);
         // la bola rueda: gira solo la esfera (el gorro, la cara y los accesorios van en deco y siguen mirando a la cámara)
         // eje (vz, 0, −vx)/v y ángulo v·dt/R, aplicado en el espacio del mundo (premultiply)
-        if (sp > 0.01 && ball.moving) { _axis.set(ball.vz / sp, 0, -ball.vx / sp); _q.setFromAxisAngle(_axis, sp * dt / R); player.ball.quaternion.premultiply(_q); }
+        if (sp > 0.01 && ball.moving) { _axis.set(ball.vz / sp, 0, -ball.vx / sp); _q.setFromAxisAngle(_axis, (ball.slide && course.pv === 3 && !ball.air ? Math.min(sp, ball.wR || 0) : sp) * dt / R); player.ball.quaternion.premultiply(_q); }   // al resbalar (física 3) gira menos de lo que avanza
         posVisual(player.root.position); actualizarAplastado(player);
         if (popT > 0) { popT -= dt * 3; player.root.scale.setScalar(R * clamp(1 - popT, 0.05, 1)); } else player.root.scale.setScalar(R);
         colocarSombraFalsa(player, player.root.position.x, player.root.position.y, player.root.position.z, ball.air || ball.inHole ? null : player.root.position.y - R);

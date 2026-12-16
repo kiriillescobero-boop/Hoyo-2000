@@ -240,7 +240,14 @@
     toast('💥 ¡Te ha empujado ' + esc(p ? p.name : 'otro jugador') + '!', 1600);
   }
   const _wb = { x0: 0, x1: 0, z0: 0, z1: 0, y0: 0, y1: 0 };
-  function integrate(s, dt, t, live) {
+  // ---------------------------------------------------------------- versiones de la física
+  // Cada hoyo lleva course.pv (versión de la física). Sin pv, o con pv 1, se usa stepV1: el paso de siempre, sin
+  // tocar, con el que se validan el reto diario, los hoyos de la comunidad, el multijugador y los récords antiguos.
+  // PHYS_VERSION 3 (solo en la carrera): fase de deslizamiento tras el golpe, rebote según el material del muro con
+  // rozamiento tangencial y captura en el hoyo según Holmes (1991). Se guarda en cada récord (save.holes[n].pv).
+  const PHYS_VERSION = 3;
+  function integrate(s, dt, t, live) { return course && course.pv === 3 ? stepV3(s, dt, t, live) : stepV1(s, dt, t, live); }
+  function stepV1(s, dt, t, live) {
     PHYS = (course && course.phys) || PHYS_V1;     // física del hoyo que se simula (bots y piloto automático simulan otros hoyos)
     if (s.loop) return loopStep(s, dt);
     let c = cellAt(s.x, s.z), pl = null;
@@ -338,6 +345,173 @@
     s.movingTime += dt;
     return null;
   }
+  // ---------------------------------------------------------------- piezas de la física 3
+  const DESLIZ_MU = 0.25;        // rozamiento de deslizamiento (fieltro o césped artificial: 0,2–0,3)
+  // rodadura que conserva la distancia total: 1/(2a) = 12/(49·aS) + (25/49)/(2·aR)
+  function rodaduraV3(a, aS) { const q = 1 / (2 * a) - 12 / (49 * aS); return q > 1e-4 ? (25 / 49) / (2 * q) : a * 4; }
+  // coeficiente de rebote según el material de los muros del mundo (el cajón de madera ya tenía 0,55)
+  const REBOTE_MATERIAL = { wood: 0.65, stone: 0.55, metal: 0.82, ice: 0.7, neon: 0.82 };
+  function reboteMuro() { const w = course.theme && course.theme.wallStyle; return REBOTE_MATERIAL[w === 'wood' || w === 'ice' || w === 'neon' || w === 'metal' ? w : 'stone']; }
+  // choque con una caja (muro) con rozamiento tangencial: además del rebote normal, la componente paralela al muro
+  // pierde una fracción mu del impulso normal (como mucho la detiene), lo que da los ángulos de salida más cerrados
+  function collideBoxV3(s, b, e, bvel, live, mu) {
+    const vx0 = s.vx, vy0 = s.vy, vz0 = s.vz;
+    if (!collideBox(s, b, e, bvel, live)) return false;
+    const jx = s.vx - vx0, jy = s.vy - vy0, jz = s.vz - vz0, j = Math.hypot(jx, jy, jz);
+    if (j < 1e-6) return true;
+    const nx = jx / j, ny = jy / j, nz = jz / j, vn = s.vx * nx + s.vy * ny + s.vz * nz;
+    let tx = s.vx - vn * nx, ty = s.vy - vn * ny, tz = s.vz - vn * nz; const vt = Math.hypot(tx, ty, tz);
+    if (vt > 1e-6) { const k = Math.max(0, 1 - mu * j / vt); s.vx = vn * nx + tx * k; s.vy = vn * ny + ty * k; s.vz = vn * nz + tz * k; }
+    s.slide = false;
+    return true;
+  }
+  // Captura en el hoyo (Holmes, 1991): una bola entra si v < v_c·√(1 − (b/R)²), donde b es la distancia del centro
+  // del hoyo a la línea que sigue la bola y R el radio del hoyo. v_c = 3 casillas/s (la que ya entraba de frente con
+  // la física 1). Si va más rápida, pasa por encima y sale con un desvío hacia fuera proporcional a b/R (hasta medio
+  // giro alrededor del borde) y frenada; si se queda casi parada encima, cae.
+  const HOLMES_VC = 3.0;
+  function capturaHolmes(s, hdx, hdz, live) {
+    if (s.cap) return true;
+    const v = Math.hypot(s.vx, s.vz);
+    if (!s.labio) {
+      const b = v > 1e-6 ? (hdx * s.vz - hdz * s.vx) / v : 0, bR = Math.min(1, Math.abs(b) / G.HOLE_R);
+      const vc = HOLMES_VC * Math.sqrt(Math.max(0, 1 - bR * bR));
+      if (v < vc || s.air) { s.cap = true; return true; }
+      s.labio = { bR, lado: Math.sign(b) || 1, v0: v };
+      if (live) Snd.rim();
+      return false;
+    }
+    if (v < 0.35) { s.labio = null; s.cap = true; return true; }
+    return false;
+  }
+  function labioSale(s, live) {
+    const L = s.labio; s.labio = null;
+    // el desvío: hasta 90° a cada lado del borde (medio giro alrededor del hoyo) según lo descentrada que iba
+    const a = L.lado * (Math.PI / 2) * L.bR * Math.min(1, HOLMES_VC / L.v0 + 0.35), ca = Math.cos(a), sa = Math.sin(a);
+    const vx = s.vx * ca - s.vz * sa, vz = s.vx * sa + s.vz * ca, k = 0.8 - 0.15 * L.bR;
+    s.vx = vx * k; s.vz = vz * k;
+    // la bola ha dado ese trozo de vuelta alrededor del borde: su posición gira lo mismo alrededor del hoyo
+    const H = course.hole, px = s.x - H.x, pz = s.z - H.z, d = Math.hypot(px, pz) || 1, rr = Math.max(d, G.HOLE_R + 0.01) / d;
+    s.x = H.x + (px * ca - pz * sa) * rr; s.z = H.z + (px * sa + pz * ca) * rr;
+  }
+  function stepV3(s, dt, t, live) {
+    PHYS = (course && course.phys) || PHYS_V1;     // física del hoyo que se simula (bots y piloto automático simulan otros hoyos)
+    if (s.loop) return loopStep(s, dt);
+    let c = cellAt(s.x, s.z), pl = null;
+    if (!c && course.plats && course.plats.length) { const p = platAt(s.x, s.z, t); if (p && s.y - R >= p.y - 0.12) { pl = p; c = p.cell || (p.cell = { type: 'plat', h0: p.y, h1: p.y, dir: [0, 1], i: -9999, j: -9999 }); } }
+    s.onPlat = pl;
+    let onFloor = false, hf = -Infinity;
+    if (c) hf = heightAtPoint(c, s.x, s.z);
+    const hdx = s.x - course.hole.x, hdz = s.z - course.hole.z;
+    const sobre = c && (hdx * hdx + hdz * hdz) < G.HOLE_R * G.HOLE_R && Math.abs(hf - course.hole.y) < 1e-3 && s.y - (hf + R) < 0.25;
+    const inside = sobre && capturaHolmes(s, hdx, hdz, live);
+    if (!sobre) { if (s.labio) labioSale(s, live); s.cap = false; }
+    s.inHole = !!inside;
+    if (inside) { s.air = true; s.vy -= PHYS.g * dt; s.y += s.vy * dt; s.surface = 'cup'; }
+    else if (c && s.y - R <= hf + 0.04 && s.vy <= 0.001) { onFloor = true; s.y = hf + R; s.vy = 0; s.air = false; }
+    else {
+      s.air = true; s.vy -= PHYS.g * dt; s.y += s.vy * dt;
+      if (c && s.y - R <= hf) { s.y = hf + R; if (s.vy < -1.3) { s.vy = -s.vy * 0.33; if (live) Snd.noise(0.05, clamp(-s.vy * 0.1, 0.05, 0.25), 800); } else { s.vy = 0; onFloor = true; s.air = false; } }
+      if (!c) {
+        if (oceanY > -900 && s.y < oceanY + R) return 'agua';
+        if (groundY > -900 && s.y < groundY + R) return 'fuera';
+        if (s.y < course.bounds.y0 - 1.2) return 'fuera';
+      }
+    }
+    // si la bola ha saltado por encima de un muro, se ha salido del recorrido aunque caiga en otra parte
+    if (s.escaped && c && s.y - R <= hf + 0.05) return 'fuera';
+    // salir despedido al final de una rampa si se sube muy rápido
+    if (onFloor && c) {
+      const g2 = gradAt(c), vyr = g2[0] * s.vx + g2[1] * s.vz;
+      if ((s.vyr || 0) > 1.1 && vyr < s.vyr - 0.7) { s.vy = s.vyr * 1.7; s.air = true; onFloor = false; s.y += 0.02; s.vyr = 0; }
+      else s.vyr = vyr;
+    } else if (!onFloor) s.vyr = 0;
+    if (onFloor && c) {
+      s.surface = c.type;
+      if (c.type === 'water') return 'agua';
+      if (c.type === 'pit') { const px = c.i + 0.5 - s.x, pz = c.j + 0.5 - s.z; if (px * px + pz * pz < 0.33 * 0.33) return 'agua'; }
+      if (c.type === 'traps') { const sp = Math.hypot(s.vx, s.vz); for (const o of TRAP_OFFS) { const px = c.i + 0.5 + o[0] - s.x, pz = c.j + 0.5 + o[1] - s.z; if (px * px + pz * pz < 0.105 * 0.105 && sp < 4.5) return 'trampa'; } }
+      const gr = gradAt(c), sloped = gr[0] !== 0 || gr[1] !== 0;
+      if (sloped) { s.vx -= PHYS.slope * gr[0] * dt; s.vz -= PHYS.slope * gr[1] * dt; }
+      const mu = (sloped ? 0.9 : (PHYS.surf[c.type] || FRICTION[c.type] || 2.7)) * PHYS.fric;
+      const pv = pl ? platVel(pl, t) : null;
+      if (pv) { s.vx -= pv[0]; s.vz -= pv[1]; }
+      const sp = Math.hypot(s.vx, s.vz);
+      if (sp > 0) {
+        // fase de deslizamiento: la bola sale del golpe sin girar y resbala con μ ≈ 0,25 hasta que v = ω·R (rodar
+        // sin deslizar). Mientras resbala, el giro crece 5/2 de lo que frena (esfera maciza). Después rueda con una
+        // rodadura algo mayor, calculada para que la distancia total sea la misma que con la física 1.
+        const aS = Math.max(DESLIZ_MU * PHYS.g, 1.1 * mu);
+        if (s.slide && !sloped) {
+          const dec = (aS + 0.09 * sp) * dt;
+          s.wR = (s.wR || 0) + 2.5 * aS * dt;
+          const nv = Math.max(0, sp - dec);
+          if (s.wR >= nv) { s.slide = false; s.wR = nv; }
+          if (nv <= 0) { s.vx = 0; s.vz = 0; } else { const k = nv / sp; s.vx *= k; s.vz *= k; }
+        } else {
+          s.slide = false;
+          const aR = rodaduraV3(mu, aS), dec = (aR + 0.09 * sp) * dt;
+          if (dec >= sp) { s.vx = 0; s.vz = 0; } else { const k = (sp - dec) / sp; s.vx *= k; s.vz *= k; }
+          s.wR = Math.hypot(s.vx, s.vz);
+        }
+      }
+      if (pv) { s.vx += pv[0]; s.vz += pv[1]; }
+      if (c.type === 'boost') { s.vx += c.bdir[0] * 9 * dt; s.vz += c.bdir[1] * 9 * dt; }
+      else if (c.type === 'belt' || c.type === 'mud') surfaceExtra(s, c, dt);
+      else if (c.type === 'wind') { s.vx += c.bdir[0] * 3.2 * dt; s.vz += c.bdir[1] * 3.2 * dt; }
+      else if (c.type === 'jump') { if (s.jumpCell !== c && (s.vx * c.dir[0] + s.vz * c.dir[1]) > 0.4) { s.jumpCell = c; s.vy = 3.7 * PHYS.jump; s.y += 0.02; s.air = true; onFloor = false; if (live) { Snd.jump(); msEv('jumps'); } } }
+      else if (c.type === 'spring') {
+        if (s.jumpCell !== c) {
+          s.jumpCell = c; s.vy = c.spring * PHYS.jump; s.y += 0.02; s.air = true; onFloor = false;
+          const al = s.vx * c.dir[0] + s.vz * c.dir[1]; if (al < 1.7) { s.vx += c.dir[0] * (1.7 - al); s.vz += c.dir[1] * (1.7 - al); }
+          if (live) { Snd.jump(); msEv('springs'); }
+        }
+      }
+      else if (c.type === 'tele' && s.teleCd <= 0 && course.teles[c.tele]) {
+        const tp = course.teles[c.tele], dx = tp.in.x - s.x, dz = tp.in.z - s.z;
+        if (dx * dx + dz * dz < (tp.tube ? 0.17 : 0.1)) { const sp2 = Math.max(1.6, Math.hypot(s.vx, s.vz)); s.x = tp.out.x + tp.out.dir[0] * 0.45; s.z = tp.out.z + tp.out.dir[1] * 0.45; s.y = tp.out.y + R; s.vx = tp.out.dir[0] * sp2; s.vz = tp.out.dir[1] * sp2; s.teleCd = 0.8; if (live) { Snd.tele(); popT = 1; msEv('tubes'); hs.tubes++; } }
+      }
+      if (c.type !== 'jump' && c.type !== 'spring') s.jumpCell = null;
+    } else if (!onFloor && !inside) s.surface = 'air';
+    s.teleCd -= dt;
+    const ox = s.x, oz = s.z;
+    s.x += s.vx * dt; s.z += s.vz * dt;
+    if (!s.air && checkLoopEntry(s, ox, oz)) { if (live) Snd.jump(); return null; }
+    // borde de un escalón más alto: choca contra la pared lateral en vez de subirse
+    {
+      const nc = cellAt(s.x, s.z);
+      if (nc && nc !== c && heightAtPoint(nc, s.x, s.z) > s.y - R + 0.12) {
+        if (Math.floor(ox) !== Math.floor(s.x)) { s.x = ox; s.vx = -s.vx * 0.45; }
+        if (Math.floor(oz) !== Math.floor(s.z)) { s.z = oz; s.vz = -s.vz * 0.45; }
+      }
+    }
+    // los muros son bajos: si la bola va volando por encima (salto, trampolín o rampa a toda velocidad), se sale
+    for (const w of course.walls) {
+      let wb = w;
+      if (w.tA !== undefined && Math.abs(w.tA - w.tB) > 1e-6) {
+        // muro inclinado (al lado de una rampa): su altura cambia a lo largo del muro
+        const t = w.axis === 'x' ? (s.z - w.z0) / (w.z1 - w.z0) : (s.x - w.x0) / (w.x1 - w.x0);
+        _wb.x0 = w.x0; _wb.x1 = w.x1; _wb.z0 = w.z0; _wb.z1 = w.z1; _wb.y0 = w.y0; _wb.y1 = w.tA + (w.tB - w.tA) * clamp(t, 0, 1); wb = _wb;
+      }
+      collideBoxV3(s, wb, reboteMuro() * PHYS.wallE, null, live, 0.15);
+      if (!s.escaped && s.air && s.y - R > wb.y1 - 0.02 && s.x > wb.x0 - R && s.x < wb.x1 + R && s.z > wb.z0 - R && s.z < wb.z1 + R) s.escaped = true;
+    }
+    for (const b of course.blocks) {
+      if (b.door) { const top = doorTop(b, t); if (top > b.door.base + 0.04) collideDoor(s, b, top, live); }
+      else if (b.mover) collideBox(s, moverBox(b, t), 0.7, moverVel(b, t), live);
+      else collideBoxV3(s, b, b.kind === 'crate' ? 0.55 : reboteMuro(), null, live, 0.15);
+    }
+    { const fe = fieldForces(s, dt, t); if (fe) return fe; }
+    for (const b of course.bumpers) if (collideCyl(s, b.x, b.z, b.r, b.y, 0.9, 1.1) && live) { Snd.bumper(); flashBumper(b); msEv('bumps'); }
+    for (const sp of course.spinners) collideSpinner(s, sp, t, live);
+    collideCritters(s, t, live);
+    if (live) collideGhosts(s);
+    if (!s.labio && rimCollide(s, live)) { const k = Math.max(0, 1 - 1.5 * dt); s.vx *= k; s.vz *= k; }
+    if (s.cap && inside) { const k = Math.max(0, 1 - 6 * dt); s.vx *= k; s.vz *= k; s.vx -= hdx * 8 * dt; s.vz -= hdz * 8 * dt; }
+    if (s.inHole && s.y < course.hole.y - 0.06) return 'hole';
+    s.movingTime += dt;
+    return null;
+  }
   function physStep(dt) {
     if (!ball.moving && !restingContacts()) return;
     const ev = integrate(ball, dt, ball.tBase != null ? ball.tBase + ball.movingTime : simTime, true);
@@ -356,7 +530,7 @@
     else if (ball.movingTime > 25) { ball.vx = ball.vz = ball.vy = 0; ballStopped(); }
   }
   function simulateShot(from, angle, power, maxT) {
-    const s = { x: from.x, y: from.y, z: from.z, vx: 0, vy: 0, vz: 0, air: false, teleCd: 0, jumpCell: null, movingTime: 0, inHole: false, surface: 'grass' };
+    const s = { x: from.x, y: from.y, z: from.z, vx: 0, vy: 0, vz: 0, air: false, teleCd: 0, jumpCell: null, movingTime: 0, inHole: false, surface: 'grass', slide: true, wR: 0, cap: false, labio: null };
     const sp = MIN_SPEED + power * (MAX_SPEED - MIN_SPEED); s.vx = Math.sin(angle) * sp; s.vz = Math.cos(angle) * sp;
     const dt = 1 / 90; let ev = null;
     for (let k = 0; k < maxT * 90; k++) {

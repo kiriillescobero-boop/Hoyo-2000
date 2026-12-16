@@ -22,7 +22,7 @@ const COM = JSON.parse(fs.readFileSync(path.join(__dirname, 'hoyos-comunidad.jso
   await pg.waitForFunction(() => window.HOYO2000 && window.HOYO2000._careerHole, null, { timeout: 60000 });
   const res = await pg.evaluate((COM) => {
     const H = window.HOYO2000;
-    const out = { carrera: [], diario: [], comunidad: [], robots: [], piloto: [] };
+    const out = { carrera: [], diario: [], comunidad: [], robots: [], piloto: [], carrera_v3: [] };
     const tiros = (c) => {
       const s = c.start, base = Math.atan2(c.hole.x - s.x, c.hole.z - s.z), L = [];
       for (const da of [-0.6, -0.2, 0, 0.13, 0.5, 1.4, 3.1]) for (const pw of [0.15, 0.42, 0.73, 1]) for (const t0 of [0, 1.37]) L.push([s.x, s.y + 0.06, s.z, base + da, pw, t0]);
@@ -31,6 +31,8 @@ const COM = JSON.parse(fs.readFileSync(path.join(__dirname, 'hoyos-comunidad.jso
     // R de la bola: la salida guarda la altura del suelo, la física quiere el centro de la bola
     const carrera = []; for (let w = 0; w < 20; w++) carrera.push(w * 135 + 1, w * 135 + 47, w * 135 + 135);
     for (const n of carrera) { const c = H._careerHole(n); out.carrera.push([n, c.par, H._simEn(c, tiros(c))]); }
+    // física 3 (solo carrera): no se compara con la 1, pero se vigila que no cambie sin querer de una versión a otra
+    for (const n of carrera.slice(0, 30)) { const c = Object.assign({}, H._careerHole(n), { pv: 3 }); out.carrera_v3.push([n, H._simEn(c, tiros(c))]); }
     for (let d = -3; d < 20; d++) { const c = (H._generateDaily || generateDaily)(d); out.diario.push([d, c.par, H._simEn(c, tiros(c))]); }
     for (const L of COM) { const c = H._ed.toCourse(L); out.comunidad.push([L.title, H._simEn(c, tiros(c))]); }
     // robots con un azar fijo (en el juego usan Math.random; aquí lo sustituimos para poder comparar)
@@ -51,5 +53,7 @@ const COM = JSON.parse(fs.readFileSync(path.join(__dirname, 'hoyos-comunidad.jso
   if (process.argv.includes('--nueva') || !fs.existsSync(REF)) { fs.writeFileSync(REF, JSON.stringify(huellas, null, 1) + '\n'); console.log('✔ Referencia guardada', huellas); return; }
   const ref = JSON.parse(fs.readFileSync(REF, 'utf8')); let mal = 0;
   for (const k in ref) { if (ref[k] !== huellas[k]) { mal++; console.error('✘ ' + k + ' ha cambiado\n  antes: ' + ref[k] + '\n  ahora: ' + huellas[k]); } else console.log('✔ ' + k + ' igual que antes'); }
+  const nuevas = Object.keys(huellas).filter(k => !(k in ref));
+  if (nuevas.length && !mal) { for (const k of nuevas) ref[k] = huellas[k]; fs.writeFileSync(REF, JSON.stringify(ref, null, 1) + '\n'); console.log('✔ Referencia añadida para: ' + nuevas.join(', ')); }
   if (mal) process.exitCode = 1; else console.log('\nDeterminismo: todo igual.');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -34,7 +34,7 @@
     },
     // estado de una bola recién golpeada; lo comparten sim, trace y la guía de trayectoria
     tiro(from, ang, pow) {
-      const st = { x: from.x, y: from.y, z: from.z, vx: 0, vy: 0, vz: 0, air: false, teleCd: 0, jumpCell: null, movingTime: 0, inHole: false, surface: 'grass' };
+      const st = { x: from.x, y: from.y, z: from.z, vx: 0, vy: 0, vz: 0, air: false, teleCd: 0, jumpCell: null, movingTime: 0, inHole: false, surface: 'grass', slide: true, wR: 0, cap: false, labio: null };
       const sp = MIN_SPEED + pow * (MAX_SPEED - MIN_SPEED); st.vx = Math.sin(ang) * sp; st.vz = Math.cos(ang) * sp;
       return st;
     },
@@ -145,7 +145,7 @@
     return { pts, rebote };
   };
   auto.simGame = function (n, seedT) {
-    const prevC = course; if (n) { course = careerHole(n); } this.buildField();
+    const prevC = course; if (n) { course = typeof n === 'object' ? n : careerHole(n); } this.buildField();
     let from = { x: course.start.x, y: course.start.y + R, z: course.start.z }, t = seedT || 3, k = 0, log = [];
     while (k < 12) { k++; const t1 = performance.now(); const c = this.choose(from, t); const r = this.sim(from, c.ang, c.pow, t);
       log.push(Math.round(performance.now() - t1) + 'ms:' + (r.ev || this.rem(r.s).toFixed(2))); if (this.wantTrace) this.traces.push(this.trace(from, c.ang, c.pow, t));
@@ -182,6 +182,7 @@
     _calidad: (n) => { perf.paso = n; aplicarPaso(n); return { tipo: renderer.shadowMap.type, sombra: sun.shadow.mapSize.x, pr: renderer.getPixelRatio() }; },
     _espuma: () => { for (let k = 0; k < 6; k++) splash(k, 0, 0, k % 2); return splashes.length; },
     _generateDaily: (d) => generateDaily(d),
+    _consts: () => ({ MIN_SPEED, MAX_SPEED, HOLE_R: G.HOLE_R, R }),
     _render: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geoms: i.memory.geometries, texs: i.memory.textures, programs: (i.programs || []).length, sombras: renderer.shadowMap.enabled, pasesSombra: renderer.__pasesSombra || 0, frames: i.render.frame }; },
     // pruebas: trauma y desplazamiento del temblor de cámara
     // pruebas: dónde se dibuja la bola y dónde está de verdad
@@ -202,7 +203,7 @@
       const prev = course; course = c;
       try {
         return tiros.map(([x, y, z, ang, pow, t0]) => {
-          const st = { x, y, z, vx: 0, vy: 0, vz: 0, air: false, teleCd: 0, jumpCell: null, movingTime: 0, inHole: false, surface: 'grass' };
+          const st = { x, y, z, vx: 0, vy: 0, vz: 0, air: false, teleCd: 0, jumpCell: null, movingTime: 0, inHole: false, surface: 'grass', slide: true, wR: 0, cap: false, labio: null };
           const sp = MIN_SPEED + pow * (MAX_SPEED - MIN_SPEED); st.vx = Math.sin(ang) * sp; st.vz = Math.cos(ang) * sp;
           const pts = []; let ev = null;
           for (let k = 0; k < 14 * 120; k++) { ev = integrate(st, 1 / 120, t0 + k / 120, false); if (k % 30 === 0) pts.push([st.x, st.y, st.z]); if (ev) break; if (!st.air && Math.hypot(st.vx, st.vz) < 0.05) break; }

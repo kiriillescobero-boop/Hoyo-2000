@@ -109,10 +109,13 @@
       if (k) { save.seen[k] = 1; persist(); luego(() => { if (state === 'play') showHint(TXT[k]); }, 2600); }
     }
   }
+  // ?fisica=1 en la dirección juega la carrera con la física de antes (para comparar; no cambia los récords ya hechos)
+  const FISICA_CARRERA = new URLSearchParams(location.search).get('fisica') === '1' ? 1 : PHYS_VERSION;
   function loadHole(n) {
     mode = 'career';
     const firstTime = !save.holes[n];
-    const c = careerHole(n), w = Math.floor((n - 1) / G.PER_WORLD) + 1;
+    // la carrera usa la física 3 (copia superficial: careerHole guarda los hoyos en caché y el multijugador los usa con la 1)
+    const c = Object.assign({}, careerHole(n), { pv: FISICA_CARRERA }), w = Math.floor((n - 1) / G.PER_WORLD) + 1;
     // la primera vez que se entra en un mundo hay presentación (vuelo de cámara con su nombre y su mecánica)
     const nuevoMundo = !save.mundos[w];
     if (nuevoMundo) { save.mundos[w] = 1; persist(); }

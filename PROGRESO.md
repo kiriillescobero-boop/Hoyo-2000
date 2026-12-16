@@ -49,10 +49,10 @@ Parte B (rama `mejoras-noche-vite`)
 - [ ] 3.4 Posprocesado en una pasada (SMAA, AO, bloom selectivo, viñeta, LUT por bioma)
 - [ ] 3.5 Partículas con pools de InstancedMesh (briznas, polvo, agua, esquirlas, confeti, fuegos)
 - [ ] 3.6 Vegetación que se mece en el vertex shader; hora del día por campo
-- [ ] 3.7 PHYS_VERSION 3: fase de deslizamiento
-- [ ] 3.8 PHYS 3: rebote por material y fricción tangencial
-- [ ] 3.9 PHYS 3: captura en el hoyo (Holmes 1991) con giro por el borde
-- [ ] 3.10 Galones que se desplazan en las pendientes
+- [x] 3.7 PHYS_VERSION 3: fase de deslizamiento
+- [x] 3.8 PHYS 3: rebote por material y fricción tangencial
+- [x] 3.9 PHYS 3: captura en el hoyo (Holmes 1991) con giro por el borde
+- [x] 3.10 Galones que se desplazan en las pendientes
 - [ ] 3.11 Recalcular tablas de la carrera con build-progression.js
 - [ ] 3.12 Muestras de audio (putter, rodadura, choques, copa, agua, ambiente)
 - [ ] 3.13 Rodadura con fundido, playbackRate, ganancia y paso bajo según velocidad

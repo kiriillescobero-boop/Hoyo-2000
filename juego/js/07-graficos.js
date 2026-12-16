@@ -137,6 +137,8 @@
       // dos flechas por casilla, sin tocar los bordes de arriba y abajo, para que al repetirse no se corten
       case 'belt': ctx.fillStyle = 'rgba(40,44,52,0.92)'; ctx.fillRect(0, 0, S, S); ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fillRect(0, 0, S * 0.07, S); ctx.fillRect(S * 0.93, 0, S * 0.07, S); for (const y of [S * 0.25, S * 0.75]) { chevron(y, 26, 'rgba(255,193,7,0.98)'); chevron(y, 9, 'rgba(255,241,118,0.95)'); } break;
       case 'boost': ctx.fillStyle = 'rgba(255,140,0,0.35)'; ctx.fillRect(0, 0, S, S); for (let k = 0; k < 3; k++) chevron(S * (0.3 + 0.2 * k), 24, 'rgba(255,160,20,0.98)'); for (let k = 0; k < 3; k++) chevron(S * (0.3 + 0.2 * k), 8, 'rgba(255,240,180,0.9)'); break;
+      // galones de las pendientes: dos «V» suaves que apuntan cuesta abajo (+v); se desplazan en 13-camara-y-bucle
+      case 'galon': ctx.clearRect(0, 0, S, S); for (const y of [S * 0.3, S * 0.8]) { ctx.save(); ctx.translate(0, S); ctx.scale(1, -1); chevron(S - y, 20, 'rgba(255,255,255,0.9)'); ctx.restore(); } repeat = 1; break;
       case 'wind': ctx.fillStyle = 'rgba(179,229,252,0.22)'; ctx.fillRect(0, 0, S, S); for (let k = 0; k < 3; k++) chevron(S * (0.3 + 0.2 * k), 12, 'rgba(255,255,255,0.75)'); break;
       case 'jump': ctx.fillStyle = 'rgba(255,152,0,0.5)'; ctx.fillRect(0, 0, S, S); ring(S * 0.38, 16, 'rgba(255,120,0,0.95)'); ring(S * 0.22, 12, 'rgba(255,255,255,0.9)'); ctx.fillStyle = 'rgba(255,120,0,0.95)'; ctx.beginPath(); ctx.arc(S / 2, S / 2, S * 0.08, 0, TAU); ctx.fill(); break;
       case 'spring': ctx.fillStyle = 'rgba(76,175,80,0.45)'; ctx.fillRect(0, 0, S, S); for (let k = 0; k < 4; k++) chevron(S * (0.22 + 0.19 * k), 16, 'rgba(255,255,255,0.95)'); ring(S * 0.44, 10, 'rgba(46,125,50,0.95)'); break;

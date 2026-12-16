@@ -17,3 +17,9 @@ Una línea por decisión, con el motivo.
 - Three 0.187 solo en la versión de Vite; el HTML de un solo archivo sigue con r160 (el código funciona con las dos: se comprobó el determinismo con ambas).
 - Service worker «caché primero» con aviso de versión nueva (la nueva espera hasta que el jugador pulsa «Actualizar» o vuelve a abrir el juego), para no cambiar el código a mitad de partida.
 - Fusionada `mejoras-noche-vite` en `mejoras-noche`: determinismo idéntico, sin errores de consola, 13 % menos peso sin comprimir y Three en caché aparte.
+- Física 3 solo en la carrera: `loadHole` hace una copia del hoyo con `pv: 3`; `careerHole()` sigue devolviendo la física 1 porque el multijugador, los robots de las partidas y las herramientas lo usan con la física de siempre.
+- Récords: se añade `pv` a `save.holes[n]` cuando se mejora una marca (sin `pv` = física 1). No hace falta migración: el campo es nuevo y opcional, y las marcas antiguas siguen valiendo.
+- Captura de Holmes con v_c = 3 casillas/s: es la velocidad que ya entraba de frente con la física 1 (medido), para no cambiar la dificultad de los putts rectos; los golpes descentrados entran mejor que antes a poca velocidad y salen con desvío si van rápidos.
+- Deslizamiento con μ = 0,25 (y nunca por debajo de 1,1× la rodadura de la superficie, para que en arena o barro no recorra más que antes); la rodadura se recalcula para que la distancia total en llano sea la misma (comprobado: idéntica en llano).
+- Rebote de muros por material del mundo (madera 0,65, piedra 0,55, metal/neón 0,82, hielo 0,7). Con piedra el piloto automático necesita ~11 % más golpes (87 → 97 en 20 hoyos de muestra): es el cambio de sensación pedido; los pares no se tocan porque las tablas se hicieron con el predictor geométrico (ver PENDIENTES 3.11).
+- `?fisica=1` en la dirección juega la carrera con la física 1, para comparar.

@@ -154,6 +154,23 @@
         const sides = [!same(nb(0, -1), [i, j], [i + 1, j], h00, h10), !same(nb(1, 0), [i + 1, j], [i + 1, j + 1], h10, h11), !same(nb(0, 1), [i + 1, j + 1], [i, j + 1], h11, h01), !same(nb(-1, 0), [i, j + 1], [i, j], h01, h00)];
         prism(cell.type === 'ice' ? Bi : (SPECIAL[cell.type] ? Bs : Bg), Bside, i, i + 1, j, j + 1, h00, h10, h01, h11, G.BASE_Y, top, sideCol, sides, aoDe(cell));
       }
+      // galones sutiles en las casillas con pendiente: indican hacia dónde cae la bola y se desplazan cuesta abajo
+      {
+        const Bv = newBuf(), blanco = new THREE.Color(1, 1, 1);
+        for (const cell of c.cells.values()) {
+          if (cell.noFloor || cell.h0 === cell.h1 || cell.type === 'water' || SPECIAL[cell.type]) continue;
+          const g2 = gradAt(cell), gl = Math.hypot(g2[0], g2[1]); if (gl < 1e-4) continue;
+          const dx = -g2[0] / gl, dz = -g2[1] / gl, cx = cell.i + 0.5, cz = cell.j + 0.5, e = 0.012;
+          const P = (x, z) => [x, heightAtPoint(cell, x, z) + e, z];
+          const uv = (p) => [(p[0] - cx) * -dz + (p[2] - cz) * dx + 0.5, (p[0] - cx) * dx + (p[2] - cz) * dz];
+          quad(Bv, P(cell.i + 0.04, cell.j + 0.04), P(cell.i + 0.96, cell.j + 0.04), P(cell.i + 0.96, cell.j + 0.96), P(cell.i + 0.04, cell.j + 0.96), blanco, [0, 1, 0], uv);
+        }
+        if (Bv.P.length) {
+          const tg = makeTex('galon'); tg.wrapS = tg.wrapT = THREE.RepeatWrapping;
+          const mv = new THREE.Mesh(track(geomFrom(Bv)), track(new THREE.MeshBasicMaterial({ map: tg, transparent: true, opacity: 0.2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })));
+          mv.renderOrder = 2; courseGroup.add(mv);
+        }
+      }
       const mg = new THREE.Mesh(track(geomFrom(Bg)), track(new THREE.MeshStandardMaterial({ map: makeTex('grass'), vertexColors: true, roughness: 0.95, metalness: 0 })));
       mg.receiveShadow = true; mg.castShadow = true; mg.userData.floor = true; courseGroup.add(mg);
       if (Bs.P.length) { const ms = new THREE.Mesh(track(geomFrom(Bs)), track(new THREE.MeshStandardMaterial({ map: makeTex('fine'), vertexColors: true, roughness: 0.9 }))); ms.receiveShadow = true; ms.userData.floor = true; courseGroup.add(ms); }
