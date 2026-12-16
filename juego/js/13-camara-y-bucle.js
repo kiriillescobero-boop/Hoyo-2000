@@ -13,6 +13,22 @@
     const a = r.pts[i - 1], b = r.pts[i], u = r.L[i] > r.L[i - 1] ? (d - r.L[i - 1]) / (r.L[i] - r.L[i - 1]) : 0;
     return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
   }
+  // ---------------------------------------------------------------- pausa visual al salir la bola
+  // En golpes de más del 85 % la bola se DIBUJA quieta 40–60 ms y luego alcanza a la de verdad en 100 ms.
+  // La física no se toca: la bola real sale en el mismo instante de siempre; solo cambia dónde se pinta.
+  const salida = { hasta: 0, fin: 0, x: 0, y: 0, z: 0 };
+  function pausaSalida(power) {
+    if (power <= 0.85) return;
+    const now = performance.now(), ms = 40 + clamp((power - 0.85) / 0.15, 0, 1) * 20;
+    salida.hasta = now + ms; salida.fin = salida.hasta + 100; salida.x = ball.x; salida.y = ball.y; salida.z = ball.z;
+  }
+  function posVisual(v) {
+    const now = performance.now();
+    if (now >= salida.fin) return v.set(ball.x, ball.y, ball.z);
+    if (now < salida.hasta) return v.set(salida.x, salida.y, salida.z);
+    const f = (now - salida.hasta) / 100, e = f * f * (3 - 2 * f);
+    return v.set(lerp(salida.x, ball.x, e), lerp(salida.y, ball.y, e), lerp(salida.z, ball.z, e));
+  }
   // ---------------------------------------------------------------- temblor de cámara por "trauma"
   // Golpes de más del 80 % y choques de más de 4 u/s suman trauma (0–1). El temblor es trauma², el trauma baja 1,6 por
   // segundo, desplaza la cámara como mucho 0,05 unidades y la gira unos 1,4°. Se aplica DESPUÉS del seguimiento de
@@ -117,9 +133,9 @@
         // la bola rueda: gira solo la esfera (el gorro, la cara y los accesorios van en deco y siguen mirando a la cámara)
         // eje (vz, 0, −vx)/v y ángulo v·dt/R, aplicado en el espacio del mundo (premultiply)
         if (sp > 0.01 && ball.moving) { _axis.set(ball.vz / sp, 0, -ball.vx / sp); _q.setFromAxisAngle(_axis, sp * dt / R); player.ball.quaternion.premultiply(_q); }
-        player.root.position.set(ball.x, ball.y, ball.z);
+        posVisual(player.root.position);
         if (popT > 0) { popT -= dt * 3; player.root.scale.setScalar(R * clamp(1 - popT, 0.05, 1)); } else player.root.scale.setScalar(R);
-        colocarSombraFalsa(player, ball.x, ball.y, ball.z, ball.air || ball.inHole ? null : ball.y - R);
+        colocarSombraFalsa(player, player.root.position.x, player.root.position.y, player.root.position.z, ball.air || ball.inHole ? null : player.root.position.y - R);
         if (state === 'play') Snd.setRoll(ball.moving && !ball.air ? sp : 0, ball.surface);
       }
       player.deco.rotation.y = Math.atan2(camera.position.x - ball.x, camera.position.z - ball.z);
