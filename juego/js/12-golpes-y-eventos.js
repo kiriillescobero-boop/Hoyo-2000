@@ -10,7 +10,7 @@
     ball.moving = true; ball.movingTime = 0; ball.jumpCell = null; ball.inHole = false; ball.tBase = null; ball.escaped = false; ball.vyr = 0; ball.loop = null;
     if (!ball.ridePlat && cellAt(ball.x, ball.z)) ball.safe = { x: ball.x, y: ball.y, z: ball.z };
     ball.ridePlat = null;
-    strokes++; clockOn = true; updateHUD(); Snd.hit(power); hs.strokeWall = false; msEv('shots');
+    strokes++; clockOn = true; updateHUD(); Snd.hit(power); if (!byBot) Haptic.golpe(power); hs.strokeWall = false; msEv('shots');
     aim.dragging = false; aimMesh.visible = false; guideMesh.count = 0;
     aim.angle = Math.atan2(dx, dz);
     hideHint();
@@ -41,7 +41,7 @@
   let holedT = 0, holeToken = 0, respTok = 0;
   function holeIn() {
     ball.moving = false; ball.vx = ball.vy = ball.vz = 0; Snd.setRoll(0);
-    state = 'holed'; holedT = 0; clockOn = false; Snd.hole();
+    state = 'holed'; holedT = 0; clockOn = false; Snd.hole(); Haptic.hoyo();
     if (auto.on) auto.holed(strokes);
     if (strokes === 1) toast('⭐ ¡HOYO EN UNO!', 2200);
     if (botDrv.on) { botSay(pick(strokes === 1 ? BOT_SAY.hio : BOT_SAY.hole)); botDrv.showAim = false; }

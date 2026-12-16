@@ -9,6 +9,7 @@
       <div class="set">⛳ Controles de golpe <select id="sCtl"><option value="drag">Arrastrar y soltar</option><option value="push">Apuntar y empujar</option></select></div>
       <div class="set">📱 Calidad <select id="sQ"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></div>
       <div class="set">🌗 Sombras <input type="checkbox" id="sSh" ${s.shadows ? 'checked' : ''}></div>
+      <div class="set">📳 Vibración <input type="checkbox" id="sVib" ${s.vib && Haptic.ok ? 'checked' : ''} ${Haptic.ok ? '' : 'disabled title="Este dispositivo o navegador no puede vibrar"'}></div>
       <div class="set">💡 Consejos <input type="checkbox" id="sHt" ${s.hints ? 'checked' : ''}></div>
       <div class="set">🇪🇸 Idioma <select disabled><option>Español</option></select></div>`,
       [{ label: 'Listo', cls: 'g', fn: () => { } }, { label: 'Borrar progreso', cls: 'r', fn: () => modal('<h2>¿Borrar todo?</h2><div class="center">Se perderán hoyos, estrellas, monedas y objetos.</div>', [{ label: 'Sí, borrar', cls: 'r', fn: () => { const name = save.name; save = JSON.parse(JSON.stringify(defaults)); save.name = name; persist(); try { net.leave(true); } catch (e) { } Snd.applyVol(); applyQuality(); openMenu(); toast('Progreso borrado'); } }, { label: 'Cancelar', cls: 'dark', fn: () => { } }]) }]);
@@ -20,6 +21,7 @@
     $('#sCtl').onchange = (e) => { s.control = e.target.value; persist(); };
     $('#sQ').onchange = (e) => { s.quality = e.target.value; applyQuality(); persist(); };
     $('#sSh').onchange = (e) => { s.shadows = e.target.checked; applyQuality(); scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); persist(); };
+    $('#sVib').onchange = (e) => { s.vib = e.target.checked; persist(); if (s.vib) Haptic.go(20); };
     $('#sHt').onchange = (e) => { s.hints = e.target.checked; persist(); };
   }
   function openHelp() {

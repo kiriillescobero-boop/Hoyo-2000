@@ -1,3 +1,16 @@
+  // ================================================================ vibración
+  // Solo si el navegador la tiene (iPhone/Safari no) y el ajuste está puesto. Nunca vibra cuando juega un robot.
+  const Haptic = {
+    ok: typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function',
+    go(p) {
+      if (!this.ok || !save.set.vib || (typeof botDrv !== 'undefined' && botDrv.on)) return;
+      try { navigator.vibrate(p); } catch (e) { }
+    },
+    golpe(power) { this.go(Math.round(8 + 30 * clamp(power, 0, 1))); },
+    // muro: de 6 ms (choque suave, 0,5 u/s) a 12 ms (6 u/s o más)
+    muro(v) { this.go(Math.round(6 + 6 * clamp((v - 0.5) / 5.5, 0, 1))); },
+    hoyo() { this.go([20, 40, 60]); }
+  };
   // ================================================================ sonido y música
   const Snd = {
     ctx: null, roll: null, rollGain: null, master: null, music: null, musicTimer: null, step: 0,
@@ -67,7 +80,7 @@
       } catch (e) { }
     },
     hit(p) { this.noise(0.06, 0.15 + 0.3 * p, 3000 + 3000 * p); this.tone(140 + 260 * p, 0.05, 'triangle', 0.1); },
-    wall(v) { this.noise(0.05, clamp(0.04 + v * 0.04, 0.04, 0.25), 900); this.tone(95, 0.05, 'sine', clamp(0.03 + v * 0.03, 0.03, 0.15)); },
+    wall(v) { Haptic.muro(v); this.noise(0.05, clamp(0.04 + v * 0.04, 0.04, 0.25), 900); this.tone(95, 0.05, 'sine', clamp(0.03 + v * 0.03, 0.03, 0.15)); },
     bumper() { this.tone(880, 0.12, 'square', 0.1, 440); this.noise(0.04, 0.1, 2000); },
     water() { this.noise(0.45, 0.3, 1200); this.tone(260, 0.3, 'sine', 0.1, 70); },
     hole() { this.noise(0.08, 0.2, 700); setTimeout(() => { this.tone(523, 0.12, 'sine', 0.2); setTimeout(() => this.tone(659, 0.12, 'sine', 0.2), 110); setTimeout(() => this.tone(784, 0.3, 'sine', 0.22), 220); }, 120); },
