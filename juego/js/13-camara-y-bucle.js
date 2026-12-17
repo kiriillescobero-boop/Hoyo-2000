@@ -302,18 +302,24 @@
     const rawDt = Math.min(0.25, (now - last) / 1000); const dt = Math.min(0.05, rawDt); last = now;
     if (state === 'play' || state === 'spectate') adaptRes(rawDt);
     const spd = botDrv.on && mode === 'match' ? botDrv.fast : robotsVelocidad();
-    simTime += dt * spd;
+    // El juego avanza al ritmo del reloj de verdad aunque el ordenador vaya a pocos FPS (antes, por debajo de 20 FPS
+    // todo iba a cámara lenta y cada jugador veía las piezas que se mueven en un sitio distinto). `dt` (máx. 0,05 s)
+    // sigue sirviendo para la cámara y las animaciones; `simDt` (máx. 0,25 s) es el tiempo de la física.
+    const simDt = rawDt;
+    simTime += simDt * spd;
+    // en línea, el tiempo del juego sigue el reloj común de la sala: si se separa mucho, salta; si poco, se acerca suave
+    if (mode === 'online') { const st = net.sharedTime(); if (st != null) { const d = st - simTime; simTime += Math.abs(d) > 0.25 ? d : d * 0.25; } }
     if (renderMode === 'show') { updateShow(dt); renderer.render(show, showCam); return; }
     if (edv.grid) edv.grid.visible = edv.board.visible = edv.cursor.visible = renderMode === 'edit';
     if (renderMode === 'edit') { edFrame(dt); return; }
     if (!course) return;
     botDrive(dt);
-    robotsFrame(dt * spd);
+    robotsFrame(simDt * spd);
     if (state === 'play') {
-      acc += dt * spd; let n = 0;
-      if (isPaused()) { acc = 0; if (ball.tBase != null) ball.tBase += dt; if (auto.pend) auto.pend.t += dt; }
-      while (acc >= FIXED && n < 12 * spd) { physStep(FIXED); acc -= FIXED; n++; if (state !== 'play') break; }
-      if (n >= 12 * spd) acc = 0;
+      acc += simDt * spd; let n = 0;
+      if (isPaused()) { acc = 0; if (ball.tBase != null) ball.tBase += simDt; if (auto.pend) auto.pend.t += simDt; }
+      while (acc >= FIXED && n < 32 * spd) { physStep(FIXED); acc -= FIXED; n++; if (state !== 'play') break; }
+      if (n >= 32 * spd) acc = 0;
       updateKeyboard(rawDt);
     }
     if (mode === 'online' && (state === 'play' || state === 'holed')) { net.tickPos(dt); net.tickAim(dt); }

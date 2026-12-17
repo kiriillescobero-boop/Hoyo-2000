@@ -1,7 +1,7 @@
   // ================================================================ MULTIJUGADOR EN LÍNEA
   // Versión del protocolo: los jugadores de una sala tienen que generar los mismos hoyos. Sube con la progresión v2
   // (los hoyos de cada número son otros) y va con PROG.VERSION en la dirección de la sala: el servidor no mezcla versiones.
-  const NET_PROTO = 2;
+  const NET_PROTO = 3;
   const netVer = () => 'v=' + NET_PROTO + '&prog=' + (typeof PROG !== 'undefined' ? PROG.VERSION : 1);
   const net = {
     ws: null, id: null, room: '', st: null, holes: [], idx: 0, sentHoled: false, posT: 0, lastPos: '', connecting: false, leaving: false, lt: null,
@@ -37,12 +37,23 @@
     },
     fail(msg) { this.connecting = false; modal(`<h2>Ups</h2><div class="center">${esc(msg)}</div>`, [{ label: 'Volver', fn: openMultiplayer }]); },
     leave(silent) {
-      this.leaving = true; clearTimeout(this.lt);
+      this.leaving = true; clearTimeout(this.lt); clearInterval(this.hb); clearTimeout(this.hb2); this.t0 = 0;
       const ws = this.ws; this.ws = null; if (ws) { try { ws.close(); } catch (e) { } }
       this.st = null; for (const g of ghosts.values()) if (g.model) disposeBallModel(g.model); ghosts.clear();
       if (!silent && mode === 'online') mode = 'career';
     },
     send(o) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); },
+    // Latido cada 4 s (y 3 rápidos al entrar): mide el ping y la diferencia entre nuestro reloj y el del servidor
+    latido() {
+      clearInterval(this.hb); clearTimeout(this.hb2); this.ping = 0; this.offs = []; this.offOk = false; this.offset = 0;
+      const ws = this.ws;
+      const tic = () => { if (this.ws !== ws || !ws || ws.readyState !== 1) { clearInterval(this.hb); return; } this.send({ t: 'ping', c: performance.now(), w: Date.now() }); };
+      tic(); this.hb = setInterval(tic, 4000);
+      let k = 0; const rapido = () => { if (++k > 3) return; tic(); this.hb2 = setTimeout(rapido, 700); }; this.hb2 = setTimeout(rapido, 700);
+    },
+    // Tiempo común de la sala, en segundos desde que empezó el hoyo con el reloj del servidor: con él se mueven las
+    // puertas, aspas, molinos y plataformas, y así todos los jugadores las ven en la misma posición.
+    sharedTime() { return this.t0 ? (Date.now() + (this.offset || 0) - this.t0) / 1000 : null; },
     tickAim(dt) {
       this.aimT = (this.aimT || 0) + dt; if (this.aimT < 0.1) return; this.aimT = 0;
       const showing = state === 'play' && !ball.moving && (aim.dragging || aimKeys);
@@ -61,10 +72,17 @@
     onMsg(m) {
       switch (m.t) {
         case 'b': { if (Array.isArray(m.m)) for (const x of m.m) if (x && x.id !== this.id) this.onMsg(x); break; }   // paquete de posiciones y apuntados
-        case 'welcome': this.id = m.id; this.send({ t: 'hello', name: save.name, cos: myCos(), v: NET_PROTO, prog: typeof PROG !== 'undefined' ? PROG.VERSION : 1 }); break;
+        case 'pong': {
+          const rtt = performance.now() - (+m.c || 0); if (!(rtt >= 0 && rtt < 30000)) break;
+          this.ping = this.ping ? Math.round(this.ping * 0.6 + rtt * 0.4) : Math.round(rtt);
+          // de las últimas medidas, la de menos ping es la más fiable
+          if (m.s && m.w) { this.offs.push({ rtt, off: m.s - (m.w + rtt / 2) }); if (this.offs.length > 8) this.offs.shift(); this.offset = this.offs.reduce((a, b) => b.rtt < a.rtt ? b : a).off; this.offOk = true; }
+          break;
+        }
+        case 'welcome': this.latido(); this.id = m.id; this.send({ t: 'hello', name: save.name, cos: myCos(), v: NET_PROTO, prog: typeof PROG !== 'undefined' ? PROG.VERSION : 1 }); break;
         case 'error': { const was = mode === 'online' && state !== 'menu'; this.leave(true); if (was) openMenu(); this.fail(m.msg || 'Error de la sala'); break; }
-        case 'state': this.st = m; if (m.phase === 'lobby') this.showLobby(); else if (state === 'spectate') showSpectate(); syncGhosts(); break;
-        case 'begin': this.holes = m.holes; this.idx = m.idx; this.beginHole(); break;
+        case 'state': this.st = m; if (m.t0) this.t0 = m.t0; if (!this.offOk && m.now) this.offset = m.now - Date.now(); if (m.phase === 'lobby') this.showLobby(); else if (state === 'spectate') showSpectate(); syncGhosts(); break;
+        case 'begin': this.holes = m.holes; this.idx = m.idx; if (m.t0) this.t0 = m.t0; this.beginHole(); break;
         case 'aim': { const g = ghosts.get(m.id); if (g) g.aim = { a: m.a, p: m.p, y: m.y, pi: m.pi, d: m.d }; break; }
         case 'shot': { const g = ghosts.get(m.id); if (g) { g.strokes = m.strokes; if (g.aim) g.aim.p = -1; } if (state === 'spectate') specBar(); break; }
         case 'react': { if (m.id !== this.id) specGotReact(m); break; }
@@ -116,7 +134,7 @@
       startPlay(c, { title: `Ronda ${this.idx + 1}`, sub: `${c.campoName} · Par ${c.par}` });
       if (this.st) for (const p of this.st.players) p.done = false;
       syncGhosts();
-      specOff(); for (const g of ghosts.values()) { g.done = false; g.seen = false; g.strokes = 0; g.aim = null; g.x = g.tx = c.start.x; g.y = g.ty = c.start.y + R; g.z = g.tz = c.start.z; }
+      specOff(); for (const g of ghosts.values()) { g.done = false; g.seen = false; g.strokes = 0; g.aim = null; g.noHit = 0; g.x = g.tx = c.start.x; g.y = g.ty = c.start.y + R; g.z = g.tz = c.start.z; }
     }
   };
   function syncGhosts() {

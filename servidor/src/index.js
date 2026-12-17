@@ -100,6 +100,7 @@ export class Room {
   stateMsg() {
     return { t: 'state', room: this.room, public: this.public, phase: this.phase, host: this.hostId, holes: this.holes, idx: this.idx,
       players: this.players().map(p => ({ id: p.id, name: p.name, cos: p.cos, scores: p.scores, done: p.done, strokes: p.strokes })),
+      t0: this.holeT0 || 0, now: Date.now(),
       deadline: this.holeDeadline ? this.holeDeadline - Date.now() : 0, autoStart: this.autoStartAt ? this.autoStartAt - Date.now() : 0 };
   }
   async fetch(req) {
@@ -202,6 +203,10 @@ export class Room {
       case 'chat':
         this.broadcast({ t: 'chat', id, name: p.name, text: String(m.text || '').slice(0, 80) });
         break;
+      case 'ping':
+        // latido: el cliente mide el ping y ajusta su reloj al del servidor (para mover las piezas a la vez que todos)
+        this.send(s.ws, { t: 'pong', c: +m.c || 0, w: +m.w || 0, s: Date.now() });
+        break;
       case 'again':
         if (id === this.hostId && this.phase === 'end') { this.phase = 'lobby'; for (const pl of this.players()) { pl.scores = []; pl.done = false; pl.strokes = 0; } this.broadcast(this.stateMsg()); }
         break;
@@ -213,7 +218,8 @@ export class Room {
     if (!list.length) { const s = 1 + Math.floor(Math.random() * 900); list = [s, s + 1, s + 2]; }
     this.holes = list; this.idx = 0; this.phase = 'playing'; this.autoStartAt = 0; this.holeDeadline = 0;
     for (const p of this.players()) { p.scores = []; p.done = false; p.strokes = 0; }
-    this.broadcast({ t: 'begin', holes: this.holes, idx: 0 });
+    this.holeT0 = Date.now();
+    this.broadcast({ t: 'begin', holes: this.holes, idx: 0, t0: this.holeT0 });
     this.broadcast(this.stateMsg());
   }
   checkHoleEnd() {
@@ -246,7 +252,8 @@ export class Room {
       if (this.phase === 'playing' && this.nextAt && now >= this.nextAt) {
         this.nextAt = 0; this.idx++;
         for (const p of this.players()) { p.done = false; p.strokes = 0; }
-        this.broadcast({ t: 'begin', holes: this.holes, idx: this.idx });
+        this.holeT0 = Date.now();
+        this.broadcast({ t: 'begin', holes: this.holes, idx: this.idx, t0: this.holeT0 });
         this.broadcast(this.stateMsg());
       }
       if (!this.autoStartAt && !this.holeDeadline && !this.nextAt) { clearInterval(this.timer); this.timer = null; }
