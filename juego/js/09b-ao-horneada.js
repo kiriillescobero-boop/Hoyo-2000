@@ -94,7 +94,7 @@ if (aoOn > 0.5) {
       courseGroup.traverse((o) => {
         if (!o.visible) return;
         if (o.userData.cielo) { cambiados.push([o, null]); o.visible = false; return; }
-        if (o.isMesh && !(o.material && (o.material.transparent || o.material.isMeshBasicMaterial))) { cambiados.push([o, o.material]); o.material = AO.matAlto; }
+        if (o.isMesh && !(o.material && (o.material.transparent || o.material.isMeshBasicMaterial))) { cambiados.push([o, o.material]); o.material = o.userData.matAlto || AO.matAlto; }
         else if (o.isMesh || o.isLine || o.isPoints || o.isSprite) { cambiados.push([o, null]); o.visible = false; }
       });
       const rt0 = renderer.getRenderTarget(), cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(), sh = renderer.shadowMap.autoUpdate;

@@ -218,21 +218,26 @@
       const m = new THREE.Mesh(geo('plane', 1, 1), makeWaterMat(theme.water || '#2a8fe0', 1.6, theme.sky)); aguaMallas.push(m); m.rotation.x = -Math.PI / 2; m.position.set(cell.i + 0.5, cell.h0 - 0.055, cell.j + 0.5); courseGroup.add(m);
     }
     {
-      const Bt = newBuf(), Bw = newBuf();
       const cw = new THREE.Color(theme.wall), ct = cw.clone().lerp(new THREE.Color('#ffffff'), 0.15);
-      for (const w of c.walls) {
-        let h00, h10, h01, h11;
-        if (w.axis === 'x') { h00 = w.tA; h10 = w.tA; h01 = w.tB; h11 = w.tB; } else { h00 = w.tA; h10 = w.tB; h01 = w.tA; h11 = w.tB; }
-        prismChaflan(Bt, Bw, w.x0, w.x1, w.z0, w.z1, h00, h10, h01, h11, w.y0, ct, cw, 0.02);   // chaflán de 0,02 en la arista de arriba
-      }
       const sup = SUPERFICIE[wallTex] || {};
       const opts = conPBR(wallTex, { map: makeTex(wallTex), vertexColors: true, roughness: sup.roughness != null ? sup.roughness : 0.75, metalness: 0.02 });
       if (theme.wallEmissive) { opts.emissive = new THREE.Color(theme.wallEmissive); opts.emissiveIntensity = sup.emissiveIntensity || 0.55; if (sup.emissiveIntensity) opts.emissiveMap = opts.map; }
       if (sup.clearcoat) opts.clearcoat = sup.clearcoat;
       const MatMuro = sup.clearcoat ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
+      // kit modular (09d): tramos, rampas, esquinas y T instanciados; si falla, los muros de siempre
+      const kit = kitMuros(c, cw, ct, opts, MatMuro);
+      if (kit) { for (const m of kit) { courseGroup.add(m); ocluyentes.push(m); } }
+      else {
+      const Bt = newBuf(), Bw = newBuf();
+      for (const w of c.walls) {
+        let h00, h10, h01, h11;
+        if (w.axis === 'x') { h00 = w.tA; h10 = w.tA; h01 = w.tB; h11 = w.tB; } else { h00 = w.tA; h10 = w.tB; h01 = w.tA; h11 = w.tB; }
+        prismChaflan(Bt, Bw, w.x0, w.x1, w.z0, w.z1, h00, h10, h01, h11, w.y0, ct, cw, 0.02);   // chaflán de 0,02 en la arista de arriba
+      }
       const mw = new THREE.Mesh(track(geomFrom(Bw)), track(new MatMuro(opts))); mw.receiveShadow = true; mw.castShadow = true; courseGroup.add(mw);
       const mt = new THREE.Mesh(track(geomFrom(Bt)), track(new MatMuro(Object.assign({}, opts, { roughness: sup.roughness != null ? sup.roughness : 0.6 })))); mt.receiveShadow = true; mt.castShadow = true; courseGroup.add(mt);
       tramar(mw.material); tramar(mt.material); ocluyentes.push(mw, mt);
+      }
     }
     for (const cell of c.cells.values()) {
       let tex = null, rot = 0;

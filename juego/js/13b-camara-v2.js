@@ -11,7 +11,9 @@
   const TRAMA = { uBall: { value: new THREE.Vector3() }, uFade: { value: 0 } };
   let ocluyentes = [];
   function tramar(mat) {
-    mat.onBeforeCompile = (sh) => {
+    const prevT = mat.onBeforeCompile, prevTK = mat.customProgramCacheKey;   // encadena (kit de muros, 09d)
+    mat.onBeforeCompile = function (sh, r) {
+      if (prevT) prevT.call(this, sh, r);
       sh.uniforms.uBall = TRAMA.uBall; sh.uniforms.uFade = TRAMA.uFade;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTramaW;')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvTramaW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -27,7 +29,7 @@ if (uFade > 0.001) {
   if (dentro * uFade * 0.85 > bayer4(gl_FragCoord.xy)) discard;
 }`);
     };
-    mat.customProgramCacheKey = () => 'trama';
+    mat.customProgramCacheKey = function () { return (prevTK ? prevTK.call(this) : '') + 'trama'; };
     return mat;
   }
   const _rayo = new THREE.Raycaster(), _dirR = new THREE.Vector3();

@@ -86,7 +86,7 @@ Plan en entregas (una entrega = un commit probado; WebGPU al final):
 - [x] 5.6 Música adaptativa por capas; público y comentarista en torneos
 - [x] 5.7 Sistema de diseño documentado; mando (Gamepad API)
 - [x] 5.8 Telemetría de rendimiento (desactivada por defecto)
-- [ ] 5.9 Kit modular de arte por código con instancias
+- [x] 5.9 Kit modular de arte por código con instancias
 - [ ] 5.10 WebGPURenderer (solo si la Parte B se fusionó)
 
 ## Fase final
