@@ -365,6 +365,7 @@
     buildFieldMeshes(c, courseGroup, () => simTime);
     scene.add(courseGroup);
     prepararSombras(cx, cz, ext);
+    hornearAO(c);   // 09b: AO horneada del campo, una vez por hoyo
 
     if (!aimMesh) {
       aimMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 1), new THREE.MeshBasicMaterial({ map: makeTex('aim'), transparent: true, depthWrite: false, opacity: 0.9 }));

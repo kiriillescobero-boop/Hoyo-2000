@@ -80,7 +80,7 @@ Plan en entregas (una entrega = un commit probado; WebGPU al final):
 10. WebGPURenderer con alternativa WebGL 2 (la Parte B está fusionada).
 - [x] 5.1 Hoyo en uno cinematográfico
 - [x] 5.2 Repeticiones y fantasmas (fantasma del mejor tiempo en el diario)
-- [ ] 5.3 AO horneada por nivel
+- [x] 5.3 AO horneada por nivel
 - [ ] 5.4 Cielo físico (Sky) y reflejo planar del agua en calidad alta
 - [ ] 5.5 Determinismo entre navegadores (trigonometría propia en la física nueva); validación de récords documentada
 - [ ] 5.6 Música adaptativa por capas; público y comentarista en torneos
