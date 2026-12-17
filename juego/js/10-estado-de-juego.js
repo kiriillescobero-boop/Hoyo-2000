@@ -388,6 +388,7 @@
     cam.yaw = aim.angle + Math.PI; cam.pitch = 0.5; cam.dist = 4.4; cam.free = false; cam.mode = 'follow';
     cam.target.set(ball.x, ball.y, ball.z);
     trail.reset();
+    Snd.entrarHoyo(c);   // ambiente, reverb y sonidos con posición del bioma
   }
   function rebuildPlayer(cos, tagName) {
     if (player) disposeBallModel(player);

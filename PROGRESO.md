@@ -54,9 +54,9 @@ Parte B (rama `mejoras-noche-vite`)
 - [x] 3.9 PHYS 3: captura en el hoyo (Holmes 1991) con giro por el borde
 - [x] 3.10 Galones que se desplazan en las pendientes
 - [~] 3.11 Recalcular tablas de la carrera con build-progression.js (rehechas con el predictor: idénticas; sin solver → PENDIENTES)
-- [ ] 3.12 Muestras de audio (putter, rodadura, choques, copa, agua, ambiente)
-- [ ] 3.13 Rodadura con fundido, playbackRate, ganancia y paso bajo según velocidad
-- [ ] 3.14 PannerNode en molinos/cascadas/ventiladores, reverb por bioma, Opus/AAC
+- [~] 3.12 Muestras de audio (putter, rodadura, choques, copa, agua, ambiente) — banco sintetizado al arrancar (descargas bloqueadas → PENDIENTES)
+- [x] 3.13 Rodadura con fundido, playbackRate, ganancia y paso bajo según velocidad
+- [~] 3.14 PannerNode en molinos/cascadas/ventiladores, reverb por bioma, Opus/AAC — Panner y reverb hechos; Opus/AAC preparado (sin archivos)
 
 ## Bloque 4 · Editor de hoyos
 - [ ] 4.1 Deshacer / rehacer (Ctrl+Z / Ctrl+Y, dos dedos)

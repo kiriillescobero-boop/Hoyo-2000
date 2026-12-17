@@ -36,6 +36,7 @@
           src.connect(f); f.connect(g); g.connect(this.master); src.start();
           this.rollGain = g; this.roll = f;
           this.startMusic();
+          this.initV2();
         } catch (e) { }
       }
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
@@ -94,7 +95,7 @@
         o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
         if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
         g.gain.setValueAtTime(vol || 0.2, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02);
+        o.connect(g); g.connect(this.bus || this.master); o.start(t); o.stop(t + dur + 0.02);
       } catch (e) { }
     },
     // ruido filtrado; tipo de filtro 'lowpass' (por defecto) o 'highpass'
@@ -106,7 +107,7 @@
         for (let i = 0; i < n; i++) d[i] = sndAzar() * Math.pow(1 - i / n, 2);
         const s = this.ctx.createBufferSource(), g = this.ctx.createGain(), f = this.ctx.createBiquadFilter();
         f.type = tipo || 'lowpass'; f.frequency.value = freq || 2500;
-        s.buffer = buf; g.gain.value = vol || 0.2; s.connect(f); f.connect(g); g.connect(this.master); s.start(t);
+        s.buffer = buf; g.gain.value = vol || 0.2; s.connect(f); f.connect(g); g.connect(this.bus || this.master); s.start(t);
       } catch (e) { }
     },
     now() { return this.ctx ? this.ctx.currentTime : 0; },
