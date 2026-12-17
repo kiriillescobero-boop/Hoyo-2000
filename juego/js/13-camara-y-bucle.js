@@ -216,7 +216,7 @@
         const sp = Math.hypot(ball.vx, ball.vz);
         // la bola rueda: gira solo la esfera (el gorro, la cara y los accesorios van en deco y siguen mirando a la cámara)
         // eje (vz, 0, −vx)/v y ángulo v·dt/R, aplicado en el espacio del mundo (premultiply)
-        if (sp > 0.01 && ball.moving) { _axis.set(ball.vz / sp, 0, -ball.vx / sp); _q.setFromAxisAngle(_axis, (ball.slide && course.pv === 3 && !ball.air ? Math.min(sp, ball.wR || 0) : sp) * dt / R); player.ball.quaternion.premultiply(_q); }   // al resbalar (física 3) gira menos de lo que avanza
+        if (sp > 0.01 && ball.moving) { _axis.set(ball.vz / sp, 0, -ball.vx / sp); _q.setFromAxisAngle(_axis, (ball.slide && course.pv >= 3 && !ball.air ? Math.min(sp, ball.wR || 0) : sp) * dt / R); player.ball.quaternion.premultiply(_q); }   // al resbalar (física 3) gira menos de lo que avanza
         posVisual(player.root.position); actualizarAplastado(player);
         if (popT > 0) { popT -= dt * 3; player.root.scale.setScalar(R * clamp(1 - popT, 0.05, 1)); } else player.root.scale.setScalar(R);
         colocarSombraFalsa(player, player.root.position.x, player.root.position.y, player.root.position.z, ball.air || ball.inHole ? null : player.root.position.y - R);

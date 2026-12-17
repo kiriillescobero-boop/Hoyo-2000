@@ -8,7 +8,7 @@
   // (9.8 * 0.72 vale 7.056 justo en coma flotante, así que la pendiente tampoco cambia).
   const PHYS_V1 = { g: 9.8, slope: 7.056, fric: 1, wallE: 1, jump: 1, surf: {} };
   let PHYS = PHYS_V1;
-  function setPhysicsFor(hole) { PHYS = hole && hole.phys ? hole.phys : PHYS_V1; }
+  function setPhysicsFor(hole) { PHYS = hole && hole.phys ? hole.phys : PHYS_V1; MT = hole && hole.pv >= 4 ? MT_DET : MT_NAT; }
 
   // Cinta: la fricción actúa sobre la velocidad relativa a la cinta (como en las plataformas).
   // Barro: por debajo de 0,8 u/s la bola se queda clavada.
@@ -17,11 +17,11 @@
     if (cell.type === 'belt') {
       const bx = cell.bdir[0] * BELT_SPEED, bz = cell.bdir[1] * BELT_SPEED;
       let rx = ball.vx - bx, rz = ball.vz - bz;
-      const r = Math.hypot(rx, rz);
+      const r = MT.hypot(rx, rz);
       if (r > 0) { const d = Math.min(r, 2.7 * dt); rx -= (rx / r) * d; rz -= (rz / r) * d; }
       ball.vx = rx + bx; ball.vz = rz + bz;
     } else if (cell.type === 'mud') {
-      if (Math.hypot(ball.vx, ball.vz) < 0.8) { ball.vx = 0; ball.vz = 0; }
+      if (MT.hypot(ball.vx, ball.vz) < 0.8) { ball.vx = 0; ball.vz = 0; }
     }
   }
 
@@ -33,7 +33,7 @@
     if (!h || ball.air) return null;
     if (h.magnets) {
       for (const m of h.magnets) {
-        if (Math.sin(m.phase + (t * 2 * Math.PI) / m.period) <= 0) continue;
+        if (MT.sin(m.phase + (t * 2 * Math.PI) / m.period) <= 0) continue;
         const dx = m.x - ball.x, dz = m.z - ball.z, d2 = dx * dx + dz * dz;
         if (d2 > m.r * m.r || Math.abs(ball.y - m.y) > 0.4) continue;
         const d = Math.sqrt(d2) || 1e-6, a = Math.min(12, m.k / Math.max(d2, 0.05));
@@ -45,7 +45,7 @@
         const dx = w.x - ball.x, dz = w.z - ball.z, d2 = dx * dx + dz * dz;
         if (d2 > w.r * w.r || Math.abs(ball.y - w.y) > 0.4) continue;
         const d = Math.sqrt(d2) || 1e-6;
-        if (d < w.core && Math.hypot(ball.vx, ball.vz) < 3) return 'fuera';
+        if (d < w.core && MT.hypot(ball.vx, ball.vz) < 3) return 'fuera';
         const a = Math.min(16, w.k / Math.max(d2, 0.08));
         ball.vx += (dx / d) * a * dt; ball.vz += (dz / d) * a * dt;
       }

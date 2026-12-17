@@ -33,6 +33,9 @@ const COM = JSON.parse(fs.readFileSync(path.join(__dirname, 'hoyos-comunidad.jso
     for (const n of carrera) { const c = H._careerHole(n); out.carrera.push([n, c.par, H._simEn(c, tiros(c))]); }
     // física 3 (solo carrera): no se compara con la 1, pero se vigila que no cambie sin querer de una versión a otra
     for (const n of carrera.slice(0, 30)) { const c = Object.assign({}, H._careerHole(n), { pv: 3 }); out.carrera_v3.push([n, H._simEn(c, tiros(c))]); }
+    // física 4 = la 3 con trigonometría propia (bloque 5.5): resultados casi iguales a la 3, idénticos en cualquier navegador
+    out.carrera_v4 = [];
+    for (const n of carrera.slice(0, 30)) { const c = Object.assign({}, H._careerHole(n), { pv: 4 }); out.carrera_v4.push([n, H._simEn(c, tiros(c))]); }
     for (let d = -3; d < 20; d++) { const c = (H._generateDaily || generateDaily)(d); out.diario.push([d, c.par, H._simEn(c, tiros(c))]); }
     for (const L of COM) { const c = H._ed.toCourse(L); out.comunidad.push([L.title, H._simEn(c, tiros(c))]); }
     // robots con un azar fijo (en el juego usan Math.random; aquí lo sustituimos para poder comparar)

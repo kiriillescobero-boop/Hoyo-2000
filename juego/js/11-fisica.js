@@ -1,3 +1,34 @@
+  // ================================================================ trigonometría de la física
+  // La física 1 y 3 usan las funciones del navegador (MT_NAT): no cambian ni un bit. La física 4 (bloque 5.5) usa
+  // MT_DET: seno, coseno, arco tangente e hipotenusa hechos solo con + − × ÷, Math.round y Math.sqrt, que IEEE 754
+  // obliga a redondear igual en todos los navegadores y procesadores. Así un tiro da el mismo resultado en Chrome,
+  // Firefox, Safari o en un servidor Node (validación de récords: docs/VALIDACION-RECORDS.md).
+  const MT_NAT = { sin: Math.sin, cos: Math.cos, hypot: Math.hypot, atan2: Math.atan2 };
+  const MT_DET = (() => {
+    const PI = 3.141592653589793, MEDIO = 1.5707963267948966, TAU = 6.283185307179586, TAU_B = 2.4492935982947064e-16;
+    const reducir = (x) => { const k = Math.round(x / TAU); return (x - k * TAU) - k * TAU_B; };   // a [−π, π]
+    const senoP = (r) => { const q = r * r;                                                       // Taylor hasta r¹⁹
+      return r * (1 - q / 6 * (1 - q / 20 * (1 - q / 42 * (1 - q / 72 * (1 - q / 110 * (1 - q / 156 * (1 - q / 210 * (1 - q / 272 * (1 - q / 342))))))))); };
+    const cosenoP = (r) => { const q = r * r;                                                     // Taylor hasta r²⁰
+      return 1 - q / 2 * (1 - q / 12 * (1 - q / 30 * (1 - q / 56 * (1 - q / 90 * (1 - q / 132 * (1 - q / 182 * (1 - q / 240 * (1 - q / 306 * (1 - q / 380))))))))); };
+    function sin(x) { let r = reducir(x); if (r > MEDIO) r = PI - r; else if (r < -MEDIO) r = -PI - r; return senoP(r); }
+    function cos(x) { let r = reducir(x); if (r < 0) r = -r; return r > MEDIO ? -cosenoP(PI - r) : cosenoP(r); }
+    function atanP(x) {                                     // |x| ≤ 1: dos medios ángulos (|t| ≤ tan(π/16)) y serie
+      let t = x / (1 + Math.sqrt(1 + x * x)); t = t / (1 + Math.sqrt(1 + t * t));
+      const q = t * t; let suma = 0;
+      for (let n = 23; n >= 1; n -= 2) suma = 1 / n - q * suma;
+      return 4 * t * suma;
+    }
+    function atan(x) { return x > 1 ? MEDIO - atanP(1 / x) : x < -1 ? -MEDIO - atanP(1 / x) : atanP(x); }
+    function atan2(y, x) {
+      if (x > 0) return atan(y / x);
+      if (x < 0) return y >= 0 ? atan(y / x) + PI : atan(y / x) - PI;
+      return y > 0 ? MEDIO : y < 0 ? -MEDIO : 0;
+    }
+    function hypot(a, b, c) { return c === undefined ? Math.sqrt(a * a + b * b) : Math.sqrt(a * a + b * b + c * c); }
+    return { sin, cos, hypot, atan2 };
+  })();
+  let MT = MT_NAT;
   // ================================================================ física
   function cellAt(x, z) { return course.cells.get(ckey(Math.floor(x), Math.floor(z))); }
   function collideBox(s, b, e, bvel, live) {
@@ -23,7 +54,7 @@
   }
   function collideCyl(s, x, z, r, y, e, kick) {
     if (s.y - R > y + 0.33 || s.y + R < y - 0.05) return false;   // por encima del tope pasa volando
-    const dx = s.x - x, dz = s.z - z, d = Math.hypot(dx, dz), minD = r + R;
+    const dx = s.x - x, dz = s.z - z, d = MT.hypot(dx, dz), minD = r + R;
     if (d >= minD || d < 1e-6) return false;
     const nx = dx / d, nz = dz / d; s.x = x + nx * minD; s.z = z + nz * minD;
     const vn = s.vx * nx + s.vz * nz;
@@ -32,9 +63,9 @@
   }
   const spinnerAngle = (sp, t) => sp.phase + sp.speed * t;
   function collideBar(s, sp, a, live) {
-    const ux = Math.cos(a), uz = Math.sin(a), dx = s.x - sp.x, dz = s.z - sp.z;
+    const ux = MT.cos(a), uz = MT.sin(a), dx = s.x - sp.x, dz = s.z - sp.z;
     const q = clamp(dx * ux + dz * uz, -sp.half, sp.half), px = sp.x + ux * q, pz = sp.z + uz * q;
-    const ex = s.x - px, ez = s.z - pz, d = Math.hypot(ex, ez), minD = R + 0.1;
+    const ex = s.x - px, ez = s.z - pz, d = MT.hypot(ex, ez), minD = R + 0.1;
     if (d >= minD || d < 1e-6) return;
     const nx = ex / d, nz = ez / d; s.x = px + nx * minD; s.z = pz + nz * minD;
     const vpx = -uz * sp.speed * q, vpz = ux * sp.speed * q, vn = (s.vx - vpx) * nx + (s.vz - vpz) * nz;
@@ -44,16 +75,16 @@
     if (s.y - R > sp.y + 0.26 || s.y + R < sp.y - 0.05) return;   // por encima del aspa pasa volando
     const a = spinnerAngle(sp, t); collideBar(s, sp, a, live); if (sp.arms === 4) collideBar(s, sp, a + Math.PI / 2, live);
   }
-  function platOff(p, t) { return Math.sin(p.phase + p.speed * t) * p.amp; }
-  function platVel(p, t) { const v = Math.cos(p.phase + p.speed * t) * p.amp * p.speed; return [p.axis === 'x' ? v : 0, p.axis === 'z' ? v : 0]; }
+  function platOff(p, t) { return MT.sin(p.phase + p.speed * t) * p.amp; }
+  function platVel(p, t) { const v = MT.cos(p.phase + p.speed * t) * p.amp * p.speed; return [p.axis === 'x' ? v : 0, p.axis === 'z' ? v : 0]; }
   function platAt(x, z, t) {
     const ps = course.plats; if (!ps || !ps.length) return null;
     for (const p of ps) { const o = platOff(p, t), ox = p.axis === 'x' ? o : 0, oz = p.axis === 'z' ? o : 0; if (x > p.x0 + ox && x < p.x1 + ox && z > p.z0 + oz && z < p.z1 + oz) return p; }
     return null;
   }
-  function moverBox(b, t) { const o = b.mover, sn = Math.sin(o.phase + o.speed * t) * o.amp; return { x0: b.x0 + (o.axis === 'x' ? sn : 0), x1: b.x1 + (o.axis === 'x' ? sn : 0), z0: b.z0 + (o.axis === 'z' ? sn : 0), z1: b.z1 + (o.axis === 'z' ? sn : 0), y0: b.y0, y1: b.y1 }; }
-  function moverVel(b, t) { const o = b.mover, v = Math.cos(o.phase + o.speed * t) * o.amp * o.speed; return [o.axis === 'x' ? v : 0, o.axis === 'z' ? v : 0]; }
-  const doorTop = (b, t) => b.door.base + b.door.h * clamp(0.5 + 0.7 * Math.sin(b.door.phase + b.door.speed * t), 0, 1);
+  function moverBox(b, t) { const o = b.mover, sn = MT.sin(o.phase + o.speed * t) * o.amp; return { x0: b.x0 + (o.axis === 'x' ? sn : 0), x1: b.x1 + (o.axis === 'x' ? sn : 0), z0: b.z0 + (o.axis === 'z' ? sn : 0), z1: b.z1 + (o.axis === 'z' ? sn : 0), y0: b.y0, y1: b.y1 }; }
+  function moverVel(b, t) { const o = b.mover, v = MT.cos(o.phase + o.speed * t) * o.amp * o.speed; return [o.axis === 'x' ? v : 0, o.axis === 'z' ? v : 0]; }
+  const doorTop = (b, t) => b.door.base + b.door.h * clamp(0.5 + 0.7 * MT.sin(b.door.phase + b.door.speed * t), 0, 1);
   // Puerta que sube y baja: es una lámina fina. Solo empuja la bola hacia los lados (por su cara ancha),
   // nunca hacia arriba, así no la levanta, no la deja encima ni la atrapa dentro al subir.
   function collideDoor(s, b, top, live) {
@@ -75,22 +106,22 @@
   }
   // ---------------------------------------------------------------- criaturas y máquinas
   // caracol: va y viene de lado a lado del camino; su concha rebota la bola
-  function snailPos(cr, t) { const s = Math.sin(cr.phase + cr.speed * t) * cr.amp, v = Math.cos(cr.phase + cr.speed * t) * cr.amp * cr.speed; return cr.axis === 'x' ? { x: cr.x + s, z: cr.z, vx: v, vz: 0 } : { x: cr.x, z: cr.z + s, vx: 0, vz: v }; }
+  function snailPos(cr, t) { const s = MT.sin(cr.phase + cr.speed * t) * cr.amp, v = MT.cos(cr.phase + cr.speed * t) * cr.amp * cr.speed; return cr.axis === 'x' ? { x: cr.x + s, z: cr.z, vx: v, vz: 0 } : { x: cr.x, z: cr.z + s, vx: 0, vz: v }; }
   // péndulo: un mazo colgado que barre el camino de lado a lado
-  function pendAngle(cr, t) { return cr.amp * Math.sin(cr.phase + cr.speed * t); }
+  function pendAngle(cr, t) { return cr.amp * MT.sin(cr.phase + cr.speed * t); }
   function pendHead(cr, t) {
-    const th = pendAngle(cr, t), dth = cr.amp * cr.speed * Math.cos(cr.phase + cr.speed * t), py = cr.y + cr.L + 0.18;
-    const off = Math.sin(th) * cr.L, v = Math.cos(th) * cr.L * dth;
-    return { x: cr.x + (cr.axis === 'x' ? off : 0), z: cr.z + (cr.axis === 'z' ? off : 0), y: py - Math.cos(th) * cr.L, vx: cr.axis === 'x' ? v : 0, vz: cr.axis === 'z' ? v : 0 };
+    const th = pendAngle(cr, t), dth = cr.amp * cr.speed * MT.cos(cr.phase + cr.speed * t), py = cr.y + cr.L + 0.18;
+    const off = MT.sin(th) * cr.L, v = MT.cos(th) * cr.L * dth;
+    return { x: cr.x + (cr.axis === 'x' ? off : 0), z: cr.z + (cr.axis === 'z' ? off : 0), y: py - MT.cos(th) * cr.L, vx: cr.axis === 'x' ? v : 0, vz: cr.axis === 'z' ? v : 0 };
   }
   // molino: ángulo de las aspas; una aspa tapa el túnel cuando apunta casi hacia abajo
   const millAngle = (cr, t) => cr.phase + cr.speed * t;
-  function millBlocked(cr, t) { const a = millAngle(cr, t); for (let k = 0; k < 4; k++) { const d = Math.abs(Math.atan2(Math.sin(a + k * Math.PI / 2), Math.cos(a + k * Math.PI / 2))); if (d < 0.32) return true; } return false; }
+  function millBlocked(cr, t) { const a = millAngle(cr, t); for (let k = 0; k < 4; k++) { const d = Math.abs(MT.atan2(MT.sin(a + k * Math.PI / 2), MT.cos(a + k * Math.PI / 2))); if (d < 0.32) return true; } return false; }
   // choque de la bola contra un círculo que se mueve (vista desde arriba). e = rebote, kick = empujón extra
   function collideMovingCircle(s, x, z, r, vx, vz, e, kick) {
-    const dx = s.x - x, dz = s.z - z, d = Math.hypot(dx, dz), minD = r + R;
+    const dx = s.x - x, dz = s.z - z, d = MT.hypot(dx, dz), minD = r + R;
     if (d >= minD) return false;
-    let nx, nz; if (d < 1e-6) { const l = Math.hypot(vx, vz) || 1; nx = vx / l || 1; nz = vz / l; } else { nx = dx / d; nz = dz / d; }
+    let nx, nz; if (d < 1e-6) { const l = MT.hypot(vx, vz) || 1; nx = vx / l || 1; nz = vz / l; } else { nx = dx / d; nz = dz / d; }
     s.x = x + nx * minD; s.z = z + nz * minD;
     const vn = (s.vx - vx) * nx + (s.vz - vz) * nz;
     if (vn < 0) { s.vx -= (1 + e) * vn * nx; s.vz -= (1 + e) * vn * nz; }
@@ -107,7 +138,7 @@
       } else if (cr.kind === 'pendulum') {
         const h = pendHead(cr, t); if (Math.abs(h.y - s.y) > 0.17 + R) continue;
         const hit = collideMovingCircle(s, h.x, h.z, 0.17, h.vx, h.vz, 0.8, 0.9);
-        if (hit !== false) { const sp = Math.hypot(s.vx, s.vz), mx = MAX_SPEED * 1.15; if (sp > mx) { s.vx *= mx / sp; s.vz *= mx / sp; } if (live && hit > 0.3) { Snd.wall(hit); hs.walls++; } }
+        if (hit !== false) { const sp = MT.hypot(s.vx, s.vz), mx = MAX_SPEED * 1.15; if (sp > mx) { s.vx *= mx / sp; s.vz *= mx / sp; } if (live && hit > 0.3) { Snd.wall(hit); hs.walls++; } }
       } else if (cr.kind === 'windmill') {
         if (!millBlocked(cr, t)) continue;
         // aspa delante del túnel: una lámina fina, como una puerta
@@ -130,7 +161,7 @@
   function loopLaneC(cr, u) { const L = loopLane(cr); return -L.shift / 2 + L.shift * u; }
   function loopStep(s, dt) {
     const L = s.loop, cr = L.cr, fx = cr.fx * L.dir, fz = cr.fz * L.dir;
-    L.v -= (PHYS.slope * Math.sin(L.th) + 0.5 * Math.sign(L.v)) * dt;     // gravedad a lo largo de la pista + rozamiento
+    L.v -= (PHYS.slope * MT.sin(L.th) + 0.5 * Math.sign(L.v)) * dt;     // gravedad a lo largo de la pista + rozamiento
     L.th += L.v / cr.r * dt;
     // la bola se va metiendo en el carril al empezar a subir y sigue el desplazamiento lateral de la pista
     const th = L.th, u = L.dir > 0 ? th / (2 * Math.PI) : 1 - th / (2 * Math.PI), k = Math.min(1, th / 0.8), kk = k * k * (3 - 2 * k);
@@ -147,11 +178,11 @@
       s.vx = fx * sp * (fwd ? 1 : -1); s.vz = fz * sp * (fwd ? 1 : -1);
       return null;
     }
-    const vh = L.v * Math.cos(th), vy = L.v * Math.sin(th);
-    s.x = cr.x + ox + fx * cr.r * Math.sin(th); s.z = cr.z + oz + fz * cr.r * Math.sin(th); s.y = cr.y + R + cr.r * (1 - Math.cos(th));
+    const vh = L.v * MT.cos(th), vy = L.v * MT.sin(th);
+    s.x = cr.x + ox + fx * cr.r * MT.sin(th); s.z = cr.z + oz + fz * cr.r * MT.sin(th); s.y = cr.y + R + cr.r * (1 - MT.cos(th));
     s.vx = fx * vh; s.vz = fz * vh; s.vy = vy;
     // ¿la pista todavía empuja la bola? (en la parte de arriba hace falta ir rápido)
-    if (L.v * L.v / cr.r + PHYS.slope * Math.cos(th) < 0) { s.loop = null; s.air = true; }
+    if (L.v * L.v / cr.r + PHYS.slope * MT.cos(th) < 0) { s.loop = null; s.air = true; }
     return null;
   }
   function checkLoopEntry(s, ox, oz) {
@@ -174,7 +205,7 @@
     if (ball.moving || ball.respawning || ball.inHole || !course) return false;
     const ox = ball.x, oz = ball.z, t = simTime;
     for (const b of course.blocks) {
-      if (b.door) { const top = doorTop(b, t); if (top > b.door.base + 0.04 && collideDoor(ball, b, top, false)) { const dx = ball.x - ox, dz = ball.z - oz, l = Math.hypot(dx, dz) || 1; ball.vx = dx / l * 0.7; ball.vz = dz / l * 0.7; } }
+      if (b.door) { const top = doorTop(b, t); if (top > b.door.base + 0.04 && collideDoor(ball, b, top, false)) { const dx = ball.x - ox, dz = ball.z - oz, l = MT.hypot(dx, dz) || 1; ball.vx = dx / l * 0.7; ball.vz = dz / l * 0.7; } }
       else if (b.mover) collideBox(ball, moverBox(b, t), 0.7, moverVel(b, t), false);
     }
     for (const sp of course.spinners) collideSpinner(ball, sp, t, false);
@@ -185,10 +216,10 @@
     return true;
   }
   function rimCollide(s, live) {
-    const H = course.hole, hdx = s.x - H.x, hdz = s.z - H.z, hd = Math.hypot(hdx, hdz);
+    const H = course.hole, hdx = s.x - H.x, hdz = s.z - H.z, hd = MT.hypot(hdx, hdz);
     if (hd >= G.HOLE_R + R + 0.02 || s.y - (H.y + R) > 0.25) return false;
     const ux = hd > 1e-6 ? hdx / hd : 1, uz = hd > 1e-6 ? hdz / hd : 0;
-    const dr = hd - G.HOLE_R, dy = s.y - H.y, dist = Math.hypot(dr, dy);
+    const dr = hd - G.HOLE_R, dy = s.y - H.y, dist = MT.hypot(dr, dy);
     if (dist >= R || dist < 1e-6) return false;
     const nr = dr / dist, ny = dy / dist, pen = R - dist;
     s.x += ux * nr * pen; s.z += uz * nr * pen; s.y += ny * pen;
@@ -208,7 +239,7 @@
       if ((g.x - st.x) ** 2 + (g.z - st.z) ** 2 < 0.36) continue;      // en la salida no se choca (todos empiezan ahí)
       const dx = s.x - g.x, dy = s.y - g.y, dz = s.z - g.z, d2 = dx * dx + dy * dy + dz * dz, minD = 2 * R;
       if (d2 >= minD * minD || d2 < 1e-8) continue;
-      const nh = Math.hypot(dx, dz) || 1, ux = dx / nh, uz = dz / nh;      // dirección del choque (en el suelo)
+      const nh = MT.hypot(dx, dz) || 1, ux = dx / nh, uz = dz / nh;      // dirección del choque (en el suelo)
       s.x = g.x + ux * minD; s.z = g.z + uz * minD;
       const gvx = g.mv ? (g.vx || 0) : 0, gvz = g.mv ? (g.vz || 0) : 0;
       const vn = (s.vx - gvx) * ux + (s.vz - gvz) * uz;                  // velocidad con la que nos acercamos
@@ -228,7 +259,7 @@
   // Me ha dado la bola de otro jugador: mi bola sale con ese empujón (no cuenta como golpe).
   function gotBumped(vx, vz, fromId) {
     if (state !== 'play' || ball.respawning || ball.inHole || net.sentHoled) return;
-    const sp = Math.hypot(vx, vz); if (!(sp > 0.05)) return;
+    const sp = MT.hypot(vx, vz); if (!(sp > 0.05)) return;
     const k = Math.min(1, MAX_SPEED / sp); vx *= k; vz *= k;
     Snd.wall(Math.min(8, sp * 1.2));
     const g = ghosts.get(fromId); if (g) g.noHit = simTime + 0.25;      // que no vuelva a chocar con la misma bola enseguida
@@ -245,8 +276,13 @@
   // tocar, con el que se validan el reto diario, los hoyos de la comunidad, el multijugador y los récords antiguos.
   // PHYS_VERSION 3 (solo en la carrera): fase de deslizamiento tras el golpe, rebote según el material del muro con
   // rozamiento tangencial y captura en el hoyo según Holmes (1991). Se guarda en cada récord (save.holes[n].pv).
-  const PHYS_VERSION = 3;
-  function integrate(s, dt, t, live) { return course && course.pv === 3 ? stepV3(s, dt, t, live) : stepV1(s, dt, t, live); }
+  const PHYS_VERSION = 4;   // 3: bloque 3 · 4: la 3 con trigonometría determinista (bloque 5.5, MT_DET arriba de este archivo)
+  // física 4 = física 3 con trigonometría propia (MT_DET): mismos resultados en cualquier navegador. La 1 y la 3 usan
+  // las funciones del navegador (MT_NAT), así que dan exactamente lo mismo que antes.
+  function integrate(s, dt, t, live) {
+    const pv = course ? course.pv : 1; MT = pv >= 4 ? MT_DET : MT_NAT;
+    return pv === 3 || pv >= 4 ? stepV3(s, dt, t, live) : stepV1(s, dt, t, live);
+  }
   function stepV1(s, dt, t, live) {
     PHYS = (course && course.phys) || PHYS_V1;     // física del hoyo que se simula (bots y piloto automático simulan otros hoyos)
     if (s.loop) return loopStep(s, dt);
@@ -281,13 +317,13 @@
       s.surface = c.type;
       if (c.type === 'water') return 'agua';
       if (c.type === 'pit') { const px = c.i + 0.5 - s.x, pz = c.j + 0.5 - s.z; if (px * px + pz * pz < 0.33 * 0.33) return 'agua'; }
-      if (c.type === 'traps') { const sp = Math.hypot(s.vx, s.vz); for (const o of TRAP_OFFS) { const px = c.i + 0.5 + o[0] - s.x, pz = c.j + 0.5 + o[1] - s.z; if (px * px + pz * pz < 0.105 * 0.105 && sp < 4.5) return 'trampa'; } }
+      if (c.type === 'traps') { const sp = MT.hypot(s.vx, s.vz); for (const o of TRAP_OFFS) { const px = c.i + 0.5 + o[0] - s.x, pz = c.j + 0.5 + o[1] - s.z; if (px * px + pz * pz < 0.105 * 0.105 && sp < 4.5) return 'trampa'; } }
       const gr = gradAt(c), sloped = gr[0] !== 0 || gr[1] !== 0;
       if (sloped) { s.vx -= PHYS.slope * gr[0] * dt; s.vz -= PHYS.slope * gr[1] * dt; }
       const mu = (sloped ? 0.9 : (PHYS.surf[c.type] || FRICTION[c.type] || 2.7)) * PHYS.fric;
       const pv = pl ? platVel(pl, t) : null;
       if (pv) { s.vx -= pv[0]; s.vz -= pv[1]; }
-      const sp = Math.hypot(s.vx, s.vz);
+      const sp = MT.hypot(s.vx, s.vz);
       if (sp > 0) { const dec = (mu + 0.09 * sp) * dt; if (dec >= sp) { s.vx = 0; s.vz = 0; } else { const k = (sp - dec) / sp; s.vx *= k; s.vz *= k; } }
       if (pv) { s.vx += pv[0]; s.vz += pv[1]; }
       if (c.type === 'boost') { s.vx += c.bdir[0] * 9 * dt; s.vz += c.bdir[1] * 9 * dt; }
@@ -303,7 +339,7 @@
       }
       else if (c.type === 'tele' && s.teleCd <= 0 && course.teles[c.tele]) {
         const tp = course.teles[c.tele], dx = tp.in.x - s.x, dz = tp.in.z - s.z;
-        if (dx * dx + dz * dz < (tp.tube ? 0.17 : 0.1)) { const sp2 = Math.max(1.6, Math.hypot(s.vx, s.vz)); s.x = tp.out.x + tp.out.dir[0] * 0.45; s.z = tp.out.z + tp.out.dir[1] * 0.45; s.y = tp.out.y + R; s.vx = tp.out.dir[0] * sp2; s.vz = tp.out.dir[1] * sp2; s.teleCd = 0.8; if (live) { Snd.tele(); popT = 1; msEv('tubes'); hs.tubes++; } }
+        if (dx * dx + dz * dz < (tp.tube ? 0.17 : 0.1)) { const sp2 = Math.max(1.6, MT.hypot(s.vx, s.vz)); s.x = tp.out.x + tp.out.dir[0] * 0.45; s.z = tp.out.z + tp.out.dir[1] * 0.45; s.y = tp.out.y + R; s.vx = tp.out.dir[0] * sp2; s.vz = tp.out.dir[1] * sp2; s.teleCd = 0.8; if (live) { Snd.tele(); popT = 1; msEv('tubes'); hs.tubes++; } }
       }
       if (c.type !== 'jump' && c.type !== 'spring') s.jumpCell = null;
     } else if (!onFloor && !inside) s.surface = 'air';
@@ -357,10 +393,10 @@
   function collideBoxV3(s, b, e, bvel, live, mu) {
     const vx0 = s.vx, vy0 = s.vy, vz0 = s.vz;
     if (!collideBox(s, b, e, bvel, live)) return false;
-    const jx = s.vx - vx0, jy = s.vy - vy0, jz = s.vz - vz0, j = Math.hypot(jx, jy, jz);
+    const jx = s.vx - vx0, jy = s.vy - vy0, jz = s.vz - vz0, j = MT.hypot(jx, jy, jz);
     if (j < 1e-6) return true;
     const nx = jx / j, ny = jy / j, nz = jz / j, vn = s.vx * nx + s.vy * ny + s.vz * nz;
-    let tx = s.vx - vn * nx, ty = s.vy - vn * ny, tz = s.vz - vn * nz; const vt = Math.hypot(tx, ty, tz);
+    let tx = s.vx - vn * nx, ty = s.vy - vn * ny, tz = s.vz - vn * nz; const vt = MT.hypot(tx, ty, tz);
     if (vt > 1e-6) { const k = Math.max(0, 1 - mu * j / vt); s.vx = vn * nx + tx * k; s.vy = vn * ny + ty * k; s.vz = vn * nz + tz * k; }
     s.slide = false;
     return true;
@@ -372,7 +408,7 @@
   const HOLMES_VC = 3.0;
   function capturaHolmes(s, hdx, hdz, live) {
     if (s.cap) return true;
-    const v = Math.hypot(s.vx, s.vz);
+    const v = MT.hypot(s.vx, s.vz);
     if (!s.labio) {
       const b = v > 1e-6 ? (hdx * s.vz - hdz * s.vx) / v : 0, bR = Math.min(1, Math.abs(b) / G.HOLE_R);
       const vc = HOLMES_VC * Math.sqrt(Math.max(0, 1 - bR * bR));
@@ -387,11 +423,11 @@
   function labioSale(s, live) {
     const L = s.labio; s.labio = null;
     // el desvío: hasta 90° a cada lado del borde (medio giro alrededor del hoyo) según lo descentrada que iba
-    const a = L.lado * (Math.PI / 2) * L.bR * Math.min(1, HOLMES_VC / L.v0 + 0.35), ca = Math.cos(a), sa = Math.sin(a);
+    const a = L.lado * (Math.PI / 2) * L.bR * Math.min(1, HOLMES_VC / L.v0 + 0.35), ca = MT.cos(a), sa = MT.sin(a);
     const vx = s.vx * ca - s.vz * sa, vz = s.vx * sa + s.vz * ca, k = 0.8 - 0.15 * L.bR;
     s.vx = vx * k; s.vz = vz * k;
     // la bola ha dado ese trozo de vuelta alrededor del borde: su posición gira lo mismo alrededor del hoyo
-    const H = course.hole, px = s.x - H.x, pz = s.z - H.z, d = Math.hypot(px, pz) || 1, rr = Math.max(d, G.HOLE_R + 0.01) / d;
+    const H = course.hole, px = s.x - H.x, pz = s.z - H.z, d = MT.hypot(px, pz) || 1, rr = Math.max(d, G.HOLE_R + 0.01) / d;
     s.x = H.x + (px * ca - pz * sa) * rr; s.z = H.z + (px * sa + pz * ca) * rr;
   }
   function stepV3(s, dt, t, live) {
@@ -430,13 +466,13 @@
       s.surface = c.type;
       if (c.type === 'water') return 'agua';
       if (c.type === 'pit') { const px = c.i + 0.5 - s.x, pz = c.j + 0.5 - s.z; if (px * px + pz * pz < 0.33 * 0.33) return 'agua'; }
-      if (c.type === 'traps') { const sp = Math.hypot(s.vx, s.vz); for (const o of TRAP_OFFS) { const px = c.i + 0.5 + o[0] - s.x, pz = c.j + 0.5 + o[1] - s.z; if (px * px + pz * pz < 0.105 * 0.105 && sp < 4.5) return 'trampa'; } }
+      if (c.type === 'traps') { const sp = MT.hypot(s.vx, s.vz); for (const o of TRAP_OFFS) { const px = c.i + 0.5 + o[0] - s.x, pz = c.j + 0.5 + o[1] - s.z; if (px * px + pz * pz < 0.105 * 0.105 && sp < 4.5) return 'trampa'; } }
       const gr = gradAt(c), sloped = gr[0] !== 0 || gr[1] !== 0;
       if (sloped) { s.vx -= PHYS.slope * gr[0] * dt; s.vz -= PHYS.slope * gr[1] * dt; }
       const mu = (sloped ? 0.9 : (PHYS.surf[c.type] || FRICTION[c.type] || 2.7)) * PHYS.fric;
       const pv = pl ? platVel(pl, t) : null;
       if (pv) { s.vx -= pv[0]; s.vz -= pv[1]; }
-      const sp = Math.hypot(s.vx, s.vz);
+      const sp = MT.hypot(s.vx, s.vz);
       if (sp > 0) {
         // fase de deslizamiento: la bola sale del golpe sin girar y resbala con μ ≈ 0,25 hasta que v = ω·R (rodar
         // sin deslizar). Mientras resbala, el giro crece 5/2 de lo que frena (esfera maciza). Después rueda con una
@@ -452,7 +488,7 @@
           s.slide = false;
           const aR = rodaduraV3(mu, aS), dec = (aR + 0.09 * sp) * dt;
           if (dec >= sp) { s.vx = 0; s.vz = 0; } else { const k = (sp - dec) / sp; s.vx *= k; s.vz *= k; }
-          s.wR = Math.hypot(s.vx, s.vz);
+          s.wR = MT.hypot(s.vx, s.vz);
         }
       }
       if (pv) { s.vx += pv[0]; s.vz += pv[1]; }
@@ -469,7 +505,7 @@
       }
       else if (c.type === 'tele' && s.teleCd <= 0 && course.teles[c.tele]) {
         const tp = course.teles[c.tele], dx = tp.in.x - s.x, dz = tp.in.z - s.z;
-        if (dx * dx + dz * dz < (tp.tube ? 0.17 : 0.1)) { const sp2 = Math.max(1.6, Math.hypot(s.vx, s.vz)); s.x = tp.out.x + tp.out.dir[0] * 0.45; s.z = tp.out.z + tp.out.dir[1] * 0.45; s.y = tp.out.y + R; s.vx = tp.out.dir[0] * sp2; s.vz = tp.out.dir[1] * sp2; s.teleCd = 0.8; if (live) { Snd.tele(); popT = 1; msEv('tubes'); hs.tubes++; } }
+        if (dx * dx + dz * dz < (tp.tube ? 0.17 : 0.1)) { const sp2 = Math.max(1.6, MT.hypot(s.vx, s.vz)); s.x = tp.out.x + tp.out.dir[0] * 0.45; s.z = tp.out.z + tp.out.dir[1] * 0.45; s.y = tp.out.y + R; s.vx = tp.out.dir[0] * sp2; s.vz = tp.out.dir[1] * sp2; s.teleCd = 0.8; if (live) { Snd.tele(); popT = 1; msEv('tubes'); hs.tubes++; } }
       }
       if (c.type !== 'jump' && c.type !== 'spring') s.jumpCell = null;
     } else if (!onFloor && !inside) s.surface = 'air';
@@ -518,7 +554,7 @@
     if (ev === 'hole') { holeIn(); return; }
     if (ev === 'agua' || ev === 'fuera' || ev === 'trampa') { hazard(ev); return; }
     const c = cellAt(ball.x, ball.z), tt = ball.tBase != null ? ball.tBase + ball.movingTime : simTime;
-    const pvv = ball.onPlat ? platVel(ball.onPlat, tt) : [0, 0], sp = Math.hypot(ball.vx - pvv[0], ball.vz - pvv[1]);
+    const pvv = ball.onPlat ? platVel(ball.onPlat, tt) : [0, 0], sp = MT.hypot(ball.vx - pvv[0], ball.vz - pvv[1]);
     if (!ball.air && sp < 0.05 && !ball.inHole) {
       const gr = c ? gradAt(c) : [0, 0];
       if (!(gr[0] || gr[1]) || ball.movingTime > 6) {
