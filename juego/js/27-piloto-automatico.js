@@ -199,6 +199,8 @@
     _partidaRobots: (skills, hoyos) => { const names = ['Robo-Pepe', 'Chispitas', 'Tornillo']; startMatch([{ name: save.name, bot: false, me: true, scores: [] }].concat(skills.map((sk, i) => ({ name: names[i], bot: true, style: BOT_STYLES[i % 3], cos: botCos(names[i]), skill: sk, scores: [] }))), hoyos); },
     _terminarHoyo: () => { if (mode === 'match' && state === 'play') { state = 'result'; matchHumanDone(Math.max(1, strokes)); } },
     _temblor: () => ({ t: temblor.t, off: temblor.off.length() }),
+    // pruebas: un hoyo de la carrera sin cargarlo
+    _hoyo: (n) => careerHole(n),
     // pruebas: dónde está la bola y en qué momento del juego estamos
     _estado: () => ({ mode, state, moving: ball.moving, x: ball.x, y: ball.y, z: ball.z, t: simTime, golpes: strokes }),
     // pruebas: giro de la esfera de la bola y de su decoración (gorro, cara)

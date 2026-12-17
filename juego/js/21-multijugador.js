@@ -1,7 +1,7 @@
   // ================================================================ MULTIJUGADOR EN LÍNEA
   // Versión del protocolo: los jugadores de una sala tienen que generar los mismos hoyos. Sube con la progresión v2
   // (los hoyos de cada número son otros) y va con PROG.VERSION en la dirección de la sala: el servidor no mezcla versiones.
-  const NET_PROTO = 3;
+  const NET_PROTO = 4;
   const netVer = () => 'v=' + NET_PROTO + '&prog=' + (typeof PROG !== 'undefined' ? PROG.VERSION : 1);
   const net = {
     ws: null, id: null, room: '', st: null, holes: [], idx: 0, sentHoled: false, posT: 0, lastPos: '', connecting: false, leaving: false, lt: null,
@@ -37,7 +37,7 @@
     },
     fail(msg) { this.connecting = false; modal(`<h2>Ups</h2><div class="center">${esc(msg)}</div>`, [{ label: 'Volver', fn: openMultiplayer }]); },
     leave(silent) {
-      this.leaving = true; clearTimeout(this.lt); clearInterval(this.hb); clearTimeout(this.hb2); this.t0 = 0;
+      this.leaving = true; clearTimeout(this.lt); clearInterval(this.hb); clearTimeout(this.hb2); this.t0 = 0; this.watching = null;
       const ws = this.ws; this.ws = null; if (ws) { try { ws.close(); } catch (e) { } }
       this.st = null; for (const g of ghosts.values()) if (g.model) disposeBallModel(g.model); ghosts.clear();
       if (!silent && mode === 'online') mode = 'career';
@@ -81,8 +81,11 @@
         }
         case 'welcome': this.latido(); this.id = m.id; this.send({ t: 'hello', name: save.name, cos: myCos(), v: NET_PROTO, prog: typeof PROG !== 'undefined' ? PROG.VERSION : 1 }); break;
         case 'error': { const was = mode === 'online' && state !== 'menu'; this.leave(true); if (was) openMenu(); this.fail(m.msg || 'Error de la sala'); break; }
-        case 'state': this.st = m; if (m.t0) this.t0 = m.t0; if (!this.offOk && m.now) this.offset = m.now - Date.now(); if (m.phase === 'lobby') this.showLobby(); else if (state === 'spectate') showSpectate(); syncGhosts(); break;
-        case 'begin': this.holes = m.holes; this.idx = m.idx; if (m.t0) this.t0 = m.t0; this.beginHole(); break;
+        case 'state': this.st = m; if (m.t0) this.t0 = m.t0; if (!this.offOk && m.now) this.offset = m.now - Date.now();
+          // hemos entrado con la partida empezada: miramos este hoyo y jugamos desde el siguiente
+          { const me = m.players.find(p => p.id === this.id); if (me && me.waiting && m.phase === 'playing' && this.watching !== m.idx) { this.holes = m.holes; this.idx = m.idx; this.watchHole(); break; } }
+          if (m.phase === 'lobby') this.showLobby(); else if (state === 'spectate') showSpectate(); syncGhosts(); break;
+        case 'begin': this.holes = m.holes; this.idx = m.idx; if (m.t0) this.t0 = m.t0; this.watching = null; this.beginHole(); break;
         case 'aim': { const g = ghosts.get(m.id); if (g) g.aim = { a: m.a, p: m.p, y: m.y, pi: m.pi, d: m.d }; break; }
         case 'shot': { const g = ghosts.get(m.id); if (g) { g.strokes = m.strokes; if (g.aim) g.aim.p = -1; } if (state === 'spectate') specBar(); break; }
         case 'react': { if (m.id !== this.id) specGotReact(m); break; }
@@ -127,6 +130,15 @@
       clearTimeout(this.lt);
       if (s.public && s.autoStart > 0) this.lt = setTimeout(() => { if (this.st && this.st.phase === 'lobby' && this.st.autoStart > 0) { this.st.autoStart -= 1000; this.showLobby(); } }, 1000);
     },
+    // Partida ya empezada: vemos jugar a los demás este hoyo y entramos en el siguiente, sin hacer esperar a nadie
+    watchHole() {
+      clearTimeout(this.lt); closeModal();
+      this.watching = this.idx; mode = 'online';
+      const c = careerHole(this.holes[this.idx]);
+      startPlay(c, { title: '👀 Partida en marcha', sub: 'Entrarás en el siguiente hoyo' });
+      this.sentHoled = true; state = 'spectate';
+      syncGhosts(); showSpectate(); setTimeout(() => { if (state === 'spectate' && mode === 'online') specNext(1, true); }, 800);
+    },
     beginHole() {
       clearTimeout(this.lt);
       mode = 'online'; this.sentHoled = false;
@@ -150,7 +162,7 @@
         const tag = nameTag(p.name, '#ffe082'); tag.position.y = 2.6; g.model.root.add(tag);
         scene.add(g.model.root);
       }
-      g.done = !!p.done;
+      g.done = !!p.done || !!p.waiting;
     }
     for (const [id, g] of ghosts) if (!ids.has(id)) { if (g.model) disposeBallModel(g.model); ghosts.delete(id); }
   }
@@ -238,9 +250,10 @@
   $('#botSkip').onclick = () => botSkip();
   function showSpectate() {
     if (mode !== 'online' || !net.st) return;
-    const s = net.st, done = s.players.filter(p => p.done).length;
+    const s = net.st, jugando = s.players.filter(p => !p.waiting), done = jugando.filter(p => p.done).length;
+    const me = s.players.find(p => p.id === net.id);
     $('#turnTag').style.display = 'block';
-    $('#turnTag').textContent = `✅ ¡Dentro! Esperando a los demás (${done}/${s.players.length})${s.deadline > 0 ? ` · ${Math.ceil(s.deadline / 1000)} s` : ''}`;
+    $('#turnTag').textContent = (me && me.waiting ? '👀 Entrarás en el siguiente hoyo' : `✅ ¡Dentro! Esperando a los demás (${done}/${jugando.length})`) + (s.deadline > 0 ? ` · ${Math.ceil(s.deadline / 1000)} s` : '');
     specBar();
   }
   setInterval(() => {

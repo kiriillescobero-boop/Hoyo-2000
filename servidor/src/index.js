@@ -65,18 +65,22 @@ export class Lobby {
   async fetch(req) {
     // una sala pública abierta por cada versión del juego
     const ver = new URL(req.url).searchParams.get('ver') || '1:1';
+    // la sala actual se guarda también en disco: si Cloudflare duerme el vestíbulo, no se pierde
+    if (!this.cur[ver]) this.cur[ver] = await this.state.storage.get('cur:' + ver);
     // ¿la sala pública actual de esta versión sigue aceptando jugadores?
     if (this.cur[ver]) {
       try {
         const stub = this.env.ROOMS.get(this.env.ROOMS.idFromName(this.cur[ver]));
         const r = await stub.fetch('https://room/info');
         const info = await r.json();
-        if (info.phase === 'lobby' && info.count < MAX_PLAYERS && Date.now() - info.created < 10 * 60 * 1000) {
+        // sala pública con hueco: en el vestíbulo, o ya jugando con algún hoyo por delante (quien entra mira este
+        // hoyo y juega desde el siguiente)
+        if (info.phase !== 'end' && info.count < MAX_PLAYERS && Date.now() - info.created < 30 * 60 * 1000 && (info.phase === 'lobby' || info.idx + 1 < info.n)) {
           return json({ room: this.cur[ver], public: true });
         }
       } catch (e) { }
     }
-    this.cur[ver] = 'P' + code();
+    this.cur[ver] = 'P' + code(); await this.state.storage.put('cur:' + ver, this.cur[ver]);
     const stub = this.env.ROOMS.get(this.env.ROOMS.idFromName(this.cur[ver]));
     await stub.fetch('https://room/init?public=1&room=' + this.cur[ver] + '&ver=' + encodeURIComponent(ver));
     return json({ room: this.cur[ver], public: true });
@@ -99,13 +103,13 @@ export class Room {
   broadcast(o, exceptId) { const m = JSON.stringify(o); for (const [id, s] of this.socks) if (id !== exceptId) { try { s.ws.send(m); } catch (e) { } } }
   stateMsg() {
     return { t: 'state', room: this.room, public: this.public, phase: this.phase, host: this.hostId, holes: this.holes, idx: this.idx,
-      players: this.players().map(p => ({ id: p.id, name: p.name, cos: p.cos, scores: p.scores, done: p.done, strokes: p.strokes })),
+      players: this.players().map(p => ({ id: p.id, name: p.name, cos: p.cos, scores: p.scores, done: p.done, strokes: p.strokes, waiting: !!p.waiting })),
       t0: this.holeT0 || 0, now: Date.now(),
       deadline: this.holeDeadline ? this.holeDeadline - Date.now() : 0, autoStart: this.autoStartAt ? this.autoStartAt - Date.now() : 0 };
   }
   async fetch(req) {
     const url = new URL(req.url);
-    if (url.pathname === '/info') return json({ phase: this.phase, count: this.socks.size, created: this.created });
+    if (url.pathname === '/info') return json({ phase: this.phase, count: this.socks.size, created: this.created, idx: this.idx, n: this.holes.length });
     if (url.pathname === '/init') { this.public = url.searchParams.get('public') === '1'; this.room = url.searchParams.get('room') || ''; this.created = Date.now(); this.ver = url.searchParams.get('ver') || null; return json({ ok: true }); }
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('esperaba websocket', { status: 426 });
     if (!this.room) this.room = url.searchParams.get('room') || '';
@@ -121,13 +125,15 @@ export class Room {
       server.close(1000, 'version');
       return new Response(null, { status: 101, webSocket: client });
     }
-    if (this.socks.size >= MAX_PLAYERS || (this.phase !== 'lobby' && this.public)) {
-      this.send(server, { t: 'error', msg: this.socks.size >= MAX_PLAYERS ? 'La sala está llena' : 'La partida ya ha empezado' });
+    if (this.socks.size >= MAX_PLAYERS || this.phase === 'end') {
+      this.send(server, { t: 'error', msg: this.socks.size >= MAX_PLAYERS ? 'La sala está llena' : 'La partida ya ha terminado' });
       server.close(1000, 'full');
       return new Response(null, { status: 101, webSocket: client });
     }
     const id = 'p' + (this.nextId++);
     const p = { id, name: 'Jugador', cos: {}, scores: [], done: false, strokes: 0 };
+    // si la partida ya está en marcha, mira el hoyo actual y juega desde el siguiente: así no hace esperar a nadie
+    if (this.phase === 'playing') { p.waiting = true; p.done = true; }
     this.socks.set(id, { ws: server, p });
     if (!this.hostId) this.hostId = id;
     server.addEventListener('message', (ev) => this.onMsg(id, ev.data));
@@ -208,7 +214,7 @@ export class Room {
         this.send(s.ws, { t: 'pong', c: +m.c || 0, w: +m.w || 0, s: Date.now() });
         break;
       case 'again':
-        if (id === this.hostId && this.phase === 'end') { this.phase = 'lobby'; for (const pl of this.players()) { pl.scores = []; pl.done = false; pl.strokes = 0; } this.broadcast(this.stateMsg()); }
+        if (id === this.hostId && this.phase === 'end') { this.phase = 'lobby'; for (const pl of this.players()) { pl.scores = []; pl.done = false; pl.strokes = 0; pl.waiting = false; } this.broadcast(this.stateMsg()); }
         break;
     }
   }
@@ -217,7 +223,7 @@ export class Room {
     let list = Array.isArray(holes) ? holes.map(h => h | 0).filter(h => h >= 1 && h <= TOTAL_HOLES).slice(0, 18) : [];
     if (!list.length) { const s = 1 + Math.floor(Math.random() * 900); list = [s, s + 1, s + 2]; }
     this.holes = list; this.idx = 0; this.phase = 'playing'; this.autoStartAt = 0; this.holeDeadline = 0;
-    for (const p of this.players()) { p.scores = []; p.done = false; p.strokes = 0; }
+    for (const p of this.players()) { p.scores = []; p.done = false; p.strokes = 0; p.waiting = false; }
     this.holeT0 = Date.now();
     this.broadcast({ t: 'begin', holes: this.holes, idx: 0, t0: this.holeT0 });
     this.broadcast(this.stateMsg());
@@ -225,11 +231,16 @@ export class Room {
   checkHoleEnd() {
     if (this.phase !== 'playing') return;
     const ps = this.players();
-    if (ps.length && ps.every(p => p.done)) this.endHole();
+    if (ps.length && ps.every(p => p.done) && ps.some(p => !p.waiting)) this.endHole();
   }
   endHole() {
     // los que no han terminado: golpes actuales + 2 (máx. 12)
     for (const p of this.players()) if (!p.done) { p.scores[this.idx] = Math.min(12, (p.strokes || 0) + 2); p.done = true; }
+    // quien entró a mitad: los hoyos que no ha jugado le cuentan como el peor resultado de cada uno + 1
+    const jugando = this.players().filter(p => !p.waiting);
+    for (const p of this.players()) if (p.waiting) for (let i = 0; i <= this.idx; i++) if (p.scores[i] == null) {
+      const peor = Math.max(1, ...jugando.map(q => q.scores[i] || 0)); p.scores[i] = Math.min(12, peor + 1);
+    }
     this.holeDeadline = 0;
     this.broadcast({ t: 'holeEnd', idx: this.idx, players: this.players().map(p => ({ id: p.id, name: p.name, scores: p.scores })) });
     if (this.idx + 1 >= this.holes.length) {
@@ -251,7 +262,10 @@ export class Room {
       if (this.phase === 'playing' && this.holeDeadline && now >= this.holeDeadline) this.endHole();
       if (this.phase === 'playing' && this.nextAt && now >= this.nextAt) {
         this.nextAt = 0; this.idx++;
-        for (const p of this.players()) { p.done = false; p.strokes = 0; }
+        // quien entró justo entre dos hoyos tampoco se queda sin resultado en el que no jugó
+        const jugando = this.players().filter(p => !p.waiting);
+        for (const p of this.players()) if (p.waiting) for (let i = 0; i < this.idx; i++) if (p.scores[i] == null) p.scores[i] = Math.min(12, Math.max(1, ...jugando.map(q => q.scores[i] || 0)) + 1);
+        for (const p of this.players()) { p.done = false; p.strokes = 0; p.waiting = false; }
         this.holeT0 = Date.now();
         this.broadcast({ t: 'begin', holes: this.holes, idx: this.idx, t0: this.holeT0 });
         this.broadcast(this.stateMsg());

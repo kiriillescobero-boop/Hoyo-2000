@@ -12,7 +12,7 @@
         const me = p.id === net.id, g = ghosts.get(p.id);
         const done = me ? !!net.sentHoled : !!(g ? g.done : p.done);
         const live = me ? strokes : (g && g.strokes != null ? g.strokes : p.strokes || 0);
-        return { name: p.name, me, scores: (p.scores || []).slice(), live, done };
+        return { name: p.name + (p.waiting ? ' ⏳' : ''), me, scores: (p.scores || []).slice(), live: p.waiting ? 0 : live, done: done && !p.waiting };
       });
       return { holes, idx, players };
     }
