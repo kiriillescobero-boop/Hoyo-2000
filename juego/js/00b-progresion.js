@@ -24,7 +24,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (gen) {
   'use strict';
   const { G, THEMES, generateCourse, hashSeed, mulberry32, addWindmill, ckey, campoOf, campoName } = gen;
-  const VERSION = 2;
+  // VERSION 3: curva con subida clara de campo en campo (ver CURVE). Las semillas siguen siendo las de la
+  // versión 2 (SEMILLA), así los hoyos cuyo objetivo apenas cambia siguen siendo los mismos.
+  const VERSION = 3, SEMILLA = 2;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   /* -------------------------------------------------------------------
@@ -130,14 +132,17 @@
   /* -------------------------------------------------------------------
    * 4. Curva objetivo, en golpes mínimos esperados
    *    T = base(mundo) + rampa por campos + diente de sierra en el campo
-   *    base sube STEP por mundo y la rampa interna ACT es menor que STEP:
-   *    el primer campo de un mundo nunca es más fácil que el último del
-   *    anterior, y el estreno queda por encima de la mediana del anterior.
+   *    base sube STEP por mundo y la rampa interna ACT (v3) es mucho mayor
+   *    que STEP: cada campo es claramente más difícil que el anterior y al
+   *    empezar mundo la dificultad baja un poco antes de volver a subir.
    * ----------------------------------------------------------------- */
+  // v3: dentro de cada mundo la dificultad sube de forma clara de un campo al siguiente (≈ +0,12 golpes por campo,
+  // +1,7 del campo 1 al 15) y, de media, los hoyos piden medio golpe más que en la v2. Al empezar un mundo nuevo la
+  // dificultad vuelve a bajar un poco (diente de sierra por mundos): lo que se nota es el paso de campo a campo.
   const CURVE = {
-    base0: 2.6,
+    base0: 2.37,
     step: 0.25,
-    act: 0.24,
+    act: 1.7,
     saw: [0, -0.12, 0.04, 0.10, -0.06, 0.14, 0.04, 0.18, 0.45],
     estreno: 0.45,   // hoyo escaparate: por encima de la media del mundo anterior, por debajo de su jefe
     jefe: 1.1,
@@ -421,7 +426,7 @@
     const s = slotOf(n), W = WORLDS[s.w - 1];
     const fams = activeFamilies(s);
     const h = generateCourse({
-      seed: hashSeed(7919 * n + 104729 * (k + 1) + 13 + 1000003 * VERSION),
+      seed: hashSeed(7919 * n + 104729 * (k + 1) + 13 + 1000003 * SEMILLA),
       n, world: s.w, d: dFor(n, k),
       features: featuresFor(s),
       theme: THEMES[W.theme], themeIndex: W.theme,

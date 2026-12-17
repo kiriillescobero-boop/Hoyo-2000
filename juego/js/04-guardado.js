@@ -2,7 +2,7 @@
   // v4: carrera de la progresión v2. Los hoyos de cada número son otros, así que al pasar de un guardado anterior
   // se conservan estrellas, monedas, desbloqueos y todo lo demás, y se borran los mejores golpes de cada hoyo de la carrera.
   // El guardado anterior (hoyo2000_v3) se deja tal cual en el navegador por si hay que volver atrás.
-  const SAVE_KEY = 'hoyo2000_v4', SAVE_PROG = 2;
+  const SAVE_KEY = 'hoyo2000_v4', SAVE_PROG = 3;   // 3: hoyos de la carrera v3 (más difíciles campo a campo): se borran los mejores golpes
   function migrarProg(s) {
     if (!s || typeof s !== 'object' || s.prog === SAVE_PROG) return s;
     for (const k in (s.holes || {})) if (s.holes[k] && typeof s.holes[k] === 'object') delete s.holes[k].s;
@@ -10,7 +10,7 @@
     return s;
   }
   const defaults = {
-    prog: 2, name: 'Jugador' + Math.floor(100 + Math.random() * 900), coins: 250, xp: 0, level: 1,
+    prog: 3, name: 'Jugador' + Math.floor(100 + Math.random() * 900), coins: 250, xp: 0, level: 1,
     holes: {}, daily: {}, owned: { hat: ['none', 'gorra'], face: ['none', 'feliz', 'contento'], trail: ['ninguna', 'basica'], paint: ['custom', 'blanco'], acc: ['none'] },
     eq: { hat: 'gorra', face: 'none', trail: 'basica', paint: 'custom', acc: 'none' }, colors: { ball: '#f5f5f5', trailA: '#53e6ff', trailB: '#ff5c8a' },
     rewards: { last: -1, streak: 0 }, wheel: { last: -1 }, editor: [], edDraft: null, mundos: {},

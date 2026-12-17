@@ -42,7 +42,7 @@ try {
     const h = PROG.generateHoleV2(n), w = Math.floor((n - 1) / gen.G.PER_WORLD) + 1;
     if (h.world !== w || !h.phys || !(h.par >= 2)) mal('El hoyo ' + n + ' de la progresión v2 sale mal (mundo ' + h.world + ', par ' + h.par + ')');
   }
-  console.log('✔ La progresión v2 genera los hoyos de la carrera con su mundo y su física');
+  console.log('✔ La progresión (v' + PROG.VERSION + ') genera los hoyos de la carrera con su mundo y su física');
 } catch (e) { mal('No se pudo cargar la progresión v2: ' + e.message); }
 if (fallos) { console.error('\n' + fallos + ' problema(s).'); process.exit(1); }
 console.log('\nTodo bien.');
