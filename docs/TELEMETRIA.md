@@ -27,7 +27,7 @@ al esconder o cerrar la pestaña.
 | `dpr`, `ancho`, `alto` | 2, 390, 844 | Resolución efectiva |
 | `llamadas`, `triangulos` | 57, 33830 | `renderer.info.render` del último fotograma |
 | `modo`, `mundo` | `career`, 4 | Tipo de partida y mundo |
-| `webgl2`, `movil`, `nucleos`, `memoria` | `true`, `true`, 8, 4 | Capacidades generales |
+| `webgl2`, `movil`, `webgpu`, `nucleos`, `memoria` | `true`, `true`, `false`, 8, 4 | Capacidades generales (`webgpu`: el navegador da un adaptador WebGPU) |
 
 No se envía nombre, cuenta, código de amigo, partida guardada, IP (más allá de la conexión), ni el identificador
 del dispositivo de la comunidad.
