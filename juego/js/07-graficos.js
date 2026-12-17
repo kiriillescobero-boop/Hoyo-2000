@@ -182,6 +182,39 @@
     const t = canvasTex(cv, srgb, repeat);
     texCache[name] = t; return t;
   }
+  // 3.1 · mapas PBR hechos por código a partir de la textura de color (no se pueden descargar los CC0 desde aquí):
+  // la luminancia hace de relieve; el mapa de normales sale de un Sobel que da la vuelta por los bordes (sigue siendo
+  // repetible) y el de rugosidad sube en las grietas y baja en las crestas. Solo en calidad alta.
+  const pbrCache = {};
+  function mapasPBR(name, fuerza, varRug) {
+    const k = name + '|' + fuerza + '|' + varRug; if (pbrCache[k]) return pbrCache[k];
+    const base = makeTex(name).image, S = base.width;
+    const src = base.getContext('2d', LIENZO_CPU).getImageData(0, 0, S, S).data, alto = new Float32Array(S * S);
+    let media = 0;
+    for (let q = 0; q < S * S; q++) { alto[q] = (src[q * 4] * 0.299 + src[q * 4 + 1] * 0.587 + src[q * 4 + 2] * 0.114) / 255; media += alto[q]; }
+    media /= S * S;
+    const cn = document.createElement('canvas'), cr = document.createElement('canvas'); cn.width = cn.height = cr.width = cr.height = S;
+    const xn = cn.getContext('2d', LIENZO_CPU), xr = cr.getContext('2d', LIENZO_CPU), dn = xn.createImageData(S, S), dr = xr.createImageData(S, S);
+    const H = (x, y) => alto[((y + S) % S) * S + ((x + S) % S)];
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const gx = (H(x + 1, y - 1) + 2 * H(x + 1, y) + H(x + 1, y + 1)) - (H(x - 1, y - 1) + 2 * H(x - 1, y) + H(x - 1, y + 1));
+      const gy = (H(x - 1, y + 1) + 2 * H(x, y + 1) + H(x + 1, y + 1)) - (H(x - 1, y - 1) + 2 * H(x, y - 1) + H(x + 1, y - 1));
+      let nx = -gx * fuerza, ny = gy * fuerza, nz = 1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+      const o = (y * S + x) * 4;
+      dn.data[o] = (nx * 0.5 + 0.5) * 255; dn.data[o + 1] = (ny * 0.5 + 0.5) * 255; dn.data[o + 2] = (nz * 0.5 + 0.5) * 255; dn.data[o + 3] = 255;
+      const r = Math.max(0, Math.min(1, 1 - (H(x, y) - media) * varRug)) * 255;
+      dr.data[o] = r; dr.data[o + 1] = r; dr.data[o + 2] = r; dr.data[o + 3] = 255;
+    }
+    xn.putImageData(dn, 0, 0); xr.putImageData(dr, 0, 0);
+    return (pbrCache[k] = { normal: canvasTex(cn, false, 1), rugo: canvasTex(cr, false, 1) });
+  }
+  // añade los mapas a las opciones de un material (si la calidad es alta y la textura tiene relieve)
+  const RELIEVE = { grass: [2.2, 0.6, 0.45], stone: [3.5, 0.9, 0.8], wood: [2.6, 0.7, 0.6], ice: [1.6, 0.4, 0.35], fine: [1.4, 0.5, 0.3] };
+  function conPBR(name, opts) {
+    const r = RELIEVE[name]; if (!r || save.set.quality !== 'alta') return opts;
+    try { const m = mapasPBR(name, r[0], r[1]); opts.normalMap = m.normal; opts.normalScale = new THREE.Vector2(r[2], r[2]); opts.roughnessMap = m.rugo; } catch (e) { }
+    return opts;
+  }
   function flagTex(num) {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const c = cv.getContext('2d', LIENZO_CPU);
     c.fillStyle = '#e53935'; c.fillRect(0, 0, 256, 160);

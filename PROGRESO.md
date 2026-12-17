@@ -43,7 +43,7 @@ Parte B (rama `mejoras-noche-vite`)
 - [-] 2.11 Texturas KTX2 por mundo
 
 ## Bloque 3 · Gráficos, física y audio
-- [ ] 3.1 Texturas PBR (albedo, normal, rugosidad) por material
+- [~] 3.1 Texturas PBR (albedo, normal, rugosidad) por material — mapas de normales y rugosidad generados por código (CC0 + KTX2 bloqueados → PENDIENTES)
 - [x] 3.2 Franjas de cortacésped según la vista
 - [x] 3.3 Hoyo con geometría real (recorte, cilindro metálico, anillo blanco, fondo oscuro)
 - [~] 3.4 Posprocesado en una pasada (SMAA, AO, bloom selectivo, viñeta, LUT por bioma) — pasada propia: MSAA en vez de SMAA, bloom solo Neón/Espacio, gradación por mundo y hora, viñeta; AO horneada (5.3) en vez de N8AO

@@ -205,11 +205,11 @@
         }
       }
       const gG = geomFrom(Bg); gG.setAttribute('aFranja', new THREE.Float32BufferAttribute(Fg, 3));
-      const mg = new THREE.Mesh(track(gG), track(franjasCesped(new THREE.MeshStandardMaterial({ map: makeTex('grass'), vertexColors: true, roughness: 0.95, metalness: 0 }))));
+      const mg = new THREE.Mesh(track(gG), track(franjasCesped(new THREE.MeshStandardMaterial(conPBR('grass', { map: makeTex('grass'), vertexColors: true, roughness: 0.95, metalness: 0 })))));
       mg.receiveShadow = true; mg.castShadow = true; mg.userData.floor = true; courseGroup.add(mg);
       if (Bs.P.length) { const ms = new THREE.Mesh(track(geomFrom(Bs)), track(new THREE.MeshStandardMaterial({ map: makeTex('fine'), vertexColors: true, roughness: 0.9 }))); ms.receiveShadow = true; ms.userData.floor = true; courseGroup.add(ms); }
       if (Bi.P.length) { const mi = new THREE.Mesh(track(geomFrom(Bi)), track(new THREE.MeshStandardMaterial({ map: makeTex('fine'), vertexColors: true, roughness: SUPERFICIE.ice.roughness }))); mi.receiveShadow = true; mi.userData.floor = true; courseGroup.add(mi); }
-      const supL = SUPERFICIE[wallTex] || {}, optL = { map: makeTex(wallTex === 'neon' ? 'fine' : wallTex), vertexColors: true, roughness: supL.roughness != null ? supL.roughness : 0.85 };
+      const supL = SUPERFICIE[wallTex] || {}, optL = conPBR(wallTex === 'neon' ? 'fine' : wallTex, { map: makeTex(wallTex === 'neon' ? 'fine' : wallTex), vertexColors: true, roughness: supL.roughness != null ? supL.roughness : 0.85 });
       if (supL.clearcoat) optL.clearcoat = supL.clearcoat;
       const mside = new THREE.Mesh(track(geomFrom(Bside)), track(supL.clearcoat ? new THREE.MeshPhysicalMaterial(optL) : new THREE.MeshStandardMaterial(optL)));
       mside.receiveShadow = true; mside.castShadow = true; mside.userData.floor = true; courseGroup.add(mside); tramar(mside.material); ocluyentes.push(mside);
@@ -226,7 +226,7 @@
         prismChaflan(Bt, Bw, w.x0, w.x1, w.z0, w.z1, h00, h10, h01, h11, w.y0, ct, cw, 0.02);   // chaflán de 0,02 en la arista de arriba
       }
       const sup = SUPERFICIE[wallTex] || {};
-      const opts = { map: makeTex(wallTex), vertexColors: true, roughness: sup.roughness != null ? sup.roughness : 0.75, metalness: 0.02 };
+      const opts = conPBR(wallTex, { map: makeTex(wallTex), vertexColors: true, roughness: sup.roughness != null ? sup.roughness : 0.75, metalness: 0.02 });
       if (theme.wallEmissive) { opts.emissive = new THREE.Color(theme.wallEmissive); opts.emissiveIntensity = sup.emissiveIntensity || 0.55; if (sup.emissiveIntensity) opts.emissiveMap = opts.map; }
       if (sup.clearcoat) opts.clearcoat = sup.clearcoat;
       const MatMuro = sup.clearcoat ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
@@ -287,7 +287,7 @@
       b.mesh = m;
     }
     const crateMat = track(new THREE.MeshPhysicalMaterial(Object.assign({ map: makeTex('crate') }, MADERA)));
-    const supB = SUPERFICIE[wallTex] || {}, optB = { map: makeTex(wallTex), color: new THREE.Color(theme.wall), roughness: supB.roughness != null ? supB.roughness : 0.75 };
+    const supB = SUPERFICIE[wallTex] || {}, optB = conPBR(wallTex, { map: makeTex(wallTex), color: new THREE.Color(theme.wall), roughness: supB.roughness != null ? supB.roughness : 0.75 });
     if (supB.clearcoat) optB.clearcoat = supB.clearcoat;
     const blockMat = track(supB.clearcoat ? new THREE.MeshPhysicalMaterial(optB) : new THREE.MeshStandardMaterial(optB));
     for (const b of c.blocks) {
