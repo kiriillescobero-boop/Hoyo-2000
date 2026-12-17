@@ -90,7 +90,7 @@ Plan en entregas (una entrega = un commit probado; WebGPU al final):
 - [-] 5.10 WebGPURenderer (solo si la Parte B se fusionó)
 
 ## Fase final
-- [ ] F.1 Auditoría jugando en escritorio y móvil
-- [ ] F.2 AUDITORIA-FINAL.md
-- [ ] F.3 Arreglos de la auditoría
-- [ ] F.4 RESUMEN-NOCHE.md y push final
+- [x] F.1 Auditoría jugando en escritorio y móvil
+- [x] F.2 AUDITORIA-FINAL.md
+- [~] F.3 Arreglos de la auditoría (hechos los de código; quedan los que necesitan recursos externos o cambian hoyos publicados, ver AUDITORIA-FINAL.md)
+- [x] F.4 RESUMEN-NOCHE.md y push final

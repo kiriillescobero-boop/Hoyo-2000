@@ -3,7 +3,7 @@
   // fuerza mientras se apunta (como el swing de verdad) y, al golpear, pasa por la bola y acompaña el golpe antes de
   // desvanecerse. Es solo visual: la física y el momento del golpe no cambian. Se crea una vez al cargar (no se crean
   // mallas durante la partida) y se esconde fuera del hoyo, en repeticiones, con la cámara cenital y para los rivales.
-  const PALO = { g: null, cabeza: null, vara: null, puno: null, t: -1, dx: 0, dz: 1, pot: 0, atras: 0, vis: 0, ox: 0, oz: 0 };
+  const PALO = { g: null, cabeza: null, vara: null, puno: null, t: -1, dx: 0, dz: 1, pot: 0, atras: 0, vis: 0, ox: 0, oz: 0, rAng: 9, rX: 0, rZ: 0, tope: 9 };
   {
     const g = new THREE.Group(); g.visible = false;
     const metal = new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: 0.85, roughness: 0.28 });
@@ -21,7 +21,7 @@
     scene.add(g);
     Object.assign(PALO, { g, cabeza: cab, vara, puno });
   }
-  const _pH = new THREE.Vector3(), _pG = new THREE.Vector3(), _pD = new THREE.Vector3(), _pQ = new THREE.Quaternion(), _pY = new THREE.Vector3(0, 1, 0);
+  const _pRay = new THREE.Raycaster(); const _pH = new THREE.Vector3(), _pG = new THREE.Vector3(), _pD = new THREE.Vector3(), _pQ = new THREE.Quaternion(), _pY = new THREE.Vector3(0, 1, 0);
   // al golpear (12-golpes-y-eventos.js → shoot): empieza el swing hacia delante desde donde estaba la cabeza
   function paloGolpe(dx, dz, power) { PALO.t = 0; PALO.dx = dx; PALO.dz = dz; PALO.pot = power; PALO.ox = ball.x; PALO.oz = ball.z; PALO.oy = ball.y; }
   function paloFrame(dt) {
@@ -37,7 +37,14 @@
     } else if (apuntando) {
       const power = aim.dragging ? aim.dragPower : aim.power;
       dx = Math.sin(aim.angle); dz = Math.cos(aim.angle); bx = ball.x; by = ball.y; bz = ball.z;
-      const quiere = (aim.dragging || aimKeys) ? 0.05 + 0.23 * power : 0.03;   // reposo: la cabeza casi toca la bola
+      // tope del retroceso: un rayo (solo cuando cambia la dirección o la bola) contra muros y escalones, para no atravesarlos
+      if (Math.abs(aim.angle - P.rAng) > 0.004 || bx !== P.rX || bz !== P.rZ) {
+        P.rAng = aim.angle; P.rX = bx; P.rZ = bz;
+        _pRay.ray.origin.set(bx, by - R + 0.06, bz); _pRay.ray.direction.set(-dx, 0, -dz); _pRay.far = R + 0.5;
+        const h = ocluyentes.length ? _pRay.intersectObjects(ocluyentes, false) : [];
+        P.tope = h.length ? Math.max(0, h[0].distance - R - 0.045 - 0.05) : 9;
+      }
+      const quiere = Math.min(P.tope, (aim.dragging || aimKeys) ? 0.05 + 0.23 * power : 0.03);   // reposo: la cabeza casi toca la bola
       P.atras += (quiere - P.atras) * Math.min(1, dt * 14);
       atras = P.atras; P.vis = Math.min(1, P.vis + dt * 4);
     } else { P.vis = Math.max(0, P.vis - dt * 6); if (P.vis <= 0) { P.g.visible = false; return; } dx = P.dx; dz = P.dz; bx = P.ox; by = P.oy; bz = P.oz; atras = P.atras; }
