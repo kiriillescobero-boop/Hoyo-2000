@@ -59,6 +59,7 @@ juego/js/24-misiones.js
 juego/js/25-social.js
 juego/js/26-instalar-app.js
 juego/js/28-depuracion.js
+juego/js/28b-telemetria.js
 juego/js/27-piloto-automatico.js
 herramientas/trozos/cierra-script.txt
 juego/html/03-final.html

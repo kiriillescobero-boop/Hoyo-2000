@@ -338,7 +338,7 @@
     if (saltarFotograma(now)) return;
     const rawDt = Math.min(0.25, (now - last) / 1000); const dt = Math.min(0.05, rawDt) * cineEscala(rawDt); last = now;   // cineEscala: cámara lenta del hoyo en uno (13e)
     if (state === 'play' || state === 'spectate') adaptRes(rawDt);
-    depuFrame(rawDt);
+    depuFrame(rawDt); teleFrame(rawDt);
     const spd = botDrv.on && mode === 'match' ? botDrv.fast : 1;
     simTime += dt * spd;
     if (renderMode === 'show') { updateShow(dt); renderer.render(show, showCam); return; }
