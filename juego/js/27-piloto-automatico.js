@@ -190,6 +190,7 @@
     _rep: () => { const T = repSimular(rep.tiros); return { tiros: rep.tiros.map((q) => [q.x, q.y, q.z]), fines: T.map((t) => [t.pos[(t.n - 1) * 5], t.pos[(t.n - 1) * 5 + 1], t.pos[(t.n - 1) * 5 + 2], t.fin]), bola: [ball.x, ball.y, ball.z], ultima: !!rep.ultima, vista: !!rep.vista, cam: camera.position.toArray(), st: state, fant: rep.malla ? rep.malla.visible : null, clave: repClave(), crudo: rep.tiros, fantT: !!(rep.fantasma && rep.fantasma.tramos), cineA: cine.activo, fov: camera.fov, near: camera.near, far: camera.far }; },
     _verRep: () => verRepeticion(rep.ultima),
     _ao: (v) => { if (v != null) AO.U.aoOn.value = v; return { on: AO.U.aoOn.value, w: AO.rtAO && AO.rtAO.width, h: AO.rtAO && AO.rtAO.height }; },
+    _reflejo: () => ({ y: REFLEJO.y, on: REFLEJO.U.uReflOn.value, rt: REFLEJO.rt && REFLEJO.rt.width }),
     _cine: () => ({ activo: cine.activo, escala: cine.escala }),
     _buscarHio: () => {   // busca un golpe que entre a la primera (pruebas del hoyo en uno)
       const h = course.hole, a0 = Math.atan2(h.x - ball.x, h.z - ball.z);

@@ -93,6 +93,7 @@ if (aoOn > 0.5) {
       const cambiados = [];
       courseGroup.traverse((o) => {
         if (!o.visible) return;
+        if (o.userData.cielo) { cambiados.push([o, null]); o.visible = false; return; }
         if (o.isMesh && !(o.material && (o.material.transparent || o.material.isMeshBasicMaterial))) { cambiados.push([o, o.material]); o.material = AO.matAlto; }
         else if (o.isMesh || o.isLine || o.isPoints || o.isSprite) { cambiados.push([o, null]); o.visible = false; }
       });

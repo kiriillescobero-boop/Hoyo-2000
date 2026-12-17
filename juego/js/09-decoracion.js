@@ -116,19 +116,21 @@
     g.addColorStop(0, '#' + top.getHexString()); g.addColorStop(0.49, '#' + hor.getHexString()); g.addColorStop(0.52, '#' + gnd.getHexString()); g.addColorStop(1, '#' + gnd.getHexString());
     ctx.fillStyle = g; ctx.fillRect(0, 0, 2, 512);
     const tex = canvasTex(cv);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(600, 24, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
+    const fisico = !theme.stars && save.set.quality !== 'baja' && H;   // 09c: cielo físico de Preetham
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), fisico ? cieloFisicoMat(theme, H, gnd) : new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
+    dome.userData.cielo = true;
     dome.renderOrder = -10;
     // el mapa de entorno (PMREM) solo se rehace al cambiar de mundo o de hora, es decir, de campo; no en cada hoyo
-    const clave = theme.name + '|' + (H ? H.elev + ',' + H.az + ',' + H.tinte : '');
+    const clave = theme.name + '|' + (H ? H.elev + ',' + H.az + ',' + H.tinte : '') + (fisico ? '|f' : '');
     if (clave === envClave && envTex) { scene.environment = envTex; return { dome, tex }; }
     envClave = clave;
     try {
       const es = new THREE.Scene();
-      const d2 = new THREE.Mesh(new THREE.SphereGeometry(50, 16, 12), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide })); es.add(d2);
+      const d2 = new THREE.Mesh(new THREE.SphereGeometry(50, 16, 12), fisico ? dome.material : new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide })); es.add(d2);
       const sb = new THREE.Mesh(new THREE.SphereGeometry(6, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff').multiplyScalar(theme.stars ? 2 : 4) }));
       sb.position.copy(sun.position.clone().sub(sun.target.position).normalize().multiplyScalar(40)); es.add(sb);
       const rt = pmrem.fromScene(es, 0.05); if (envTex) envTex.dispose(); envTex = rt.texture; scene.environment = envTex;
-      es.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+      es.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material !== dome.material) o.material.dispose(); } });
     } catch (e) { scene.environment = null; envClave = ''; }
     return { dome, tex };
   }

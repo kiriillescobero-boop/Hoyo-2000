@@ -112,7 +112,7 @@
     course = c;
     setPhysicsFor(c);
     const theme = c.theme;
-    courseGroup = new THREE.Group(); ocluyentes = [];
+    courseGroup = new THREE.Group(); ocluyentes = []; const aguaMallas = [];   // aguaMallas: para el reflejo (07b)
     const cx = (c.bounds.x0 + c.bounds.x1) / 2, cz = (c.bounds.z0 + c.bounds.z1) / 2;
     const ext = Math.max(c.bounds.x1 - c.bounds.x0, c.bounds.z1 - c.bounds.z0) / 2 + 4;
     fogBase = theme.fog || 0;
@@ -130,7 +130,7 @@
     sun.shadow.camera.left = -ext; sun.shadow.camera.right = ext; sun.shadow.camera.top = ext; sun.shadow.camera.bottom = -ext;
     sun.shadow.camera.near = 1; sun.shadow.camera.far = ext * 4 + 20; sun.shadow.camera.updateProjectionMatrix();
     sun.intensity = theme.stars ? 2.2 : H.int; sun.color.set(theme.stars ? '#dde3ff' : H.sol);
-    const sky = buildSky(theme, H); skyDome = sky.dome; courseGroup.add(skyDome); track(sky.tex);
+    const sky = buildSky(theme, H); skyDome = sky.dome; courseGroup.add(skyDome); track(sky.tex); track(skyDome.geometry); track(skyDome.material);
 
     const wallTex = theme.wallStyle === 'wood' ? 'wood' : (theme.wallStyle === 'ice' ? 'ice' : (theme.wallStyle === 'neon' ? 'neon' : 'stone'));
     {
@@ -215,7 +215,7 @@
       mside.receiveShadow = true; mside.castShadow = true; mside.userData.floor = true; courseGroup.add(mside); tramar(mside.material); ocluyentes.push(mside);
     }
     for (const cell of c.cells.values()) if (cell.type === 'water') {
-      const m = new THREE.Mesh(geo('plane', 1, 1), makeWaterMat(theme.water || '#2a8fe0', 1.6, theme.sky)); m.rotation.x = -Math.PI / 2; m.position.set(cell.i + 0.5, cell.h0 - 0.055, cell.j + 0.5); courseGroup.add(m);
+      const m = new THREE.Mesh(geo('plane', 1, 1), makeWaterMat(theme.water || '#2a8fe0', 1.6, theme.sky)); aguaMallas.push(m); m.rotation.x = -Math.PI / 2; m.position.set(cell.i + 0.5, cell.h0 - 0.055, cell.j + 0.5); courseGroup.add(m);
     }
     {
       const Bt = newBuf(), Bw = newBuf();
@@ -330,7 +330,7 @@
     oceanY = G.BASE_Y - 0.22; groundY = theme.env !== 'ocean' && theme.ground ? G.BASE_Y - 0.02 : -999;
     if (theme.env === 'ocean') {
       const sea = new THREE.Mesh(track(new THREE.PlaneGeometry(1400, 1400)), makeWaterMat(theme.water, 0.8, theme.sky));
-      sea.rotation.x = -Math.PI / 2; sea.position.set(cx, oceanY, cz); courseGroup.add(sea);
+      sea.rotation.x = -Math.PI / 2; sea.position.set(cx, oceanY, cz); courseGroup.add(sea); aguaMallas.push(sea);
       const wm = waterMats[waterMats.length - 1]; wm.uniforms.uFog.value.copy(fogCol); wm.uniforms.uFogD.value = Math.max(0.004, fogBase);
       const rng = mulberry32(hashSeed(c.n || c.daily || 7) ^ 0xabc);
       const nIs = 6 + Math.floor(rng() * 5), islas = [];
@@ -366,6 +366,7 @@
     scene.add(courseGroup);
     prepararSombras(cx, cz, ext);
     hornearAO(c);   // 09b: AO horneada del campo, una vez por hoyo
+    prepararReflejo(c, aguaMallas, theme.env === 'ocean' ? oceanY : -999);   // 07b: reflejo planar del agua
 
     if (!aimMesh) {
       aimMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 1), new THREE.MeshBasicMaterial({ map: makeTex('aim'), transparent: true, depthWrite: false, opacity: 0.9 }));

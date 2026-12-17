@@ -358,6 +358,7 @@
     specFrame(dt);
     Snd.duck(state === 'play' && ball.moving);   // la música baja mientras rueda la bola
     quitarTemblor(); updateDynamic(dt); updateCamera(dt); cineCamara(rawDt); aplicarTemblor(dt); actualizarTrama(dt); actualizarSombras(); Snd.oyente(camera);
+    actualizarReflejo();   // 07b: reflejo planar del agua (calidad alta)
     renderizarEscena();
   }
 

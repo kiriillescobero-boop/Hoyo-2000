@@ -259,10 +259,11 @@
   function makeWaterMat(color, scale, sky) {
     const col = new THREE.Color(color);
     const m = new THREE.ShaderMaterial({
-      uniforms: { uSky: { value: new THREE.Color(sky || '#bfe3ff') }, uTime: { value: 0 }, uColor: { value: col }, uDeep: { value: col.clone().multiplyScalar(0.62) }, uScale: { value: scale || 0.45 }, uFog: { value: new THREE.Color('#bfe3ff') }, uFogD: { value: 0.006 } },
+      uniforms: { uSky: { value: new THREE.Color(sky || '#bfe3ff') }, uTime: { value: 0 }, uColor: { value: col }, uDeep: { value: col.clone().multiplyScalar(0.62) }, uScale: { value: scale || 0.45 }, uFog: { value: new THREE.Color('#bfe3ff') }, uFogD: { value: 0.006 }, uRefl: REFLEJO.U.uRefl, uReflM: REFLEJO.U.uReflM, uReflOn: REFLEJO.U.uReflOn, uReflY: REFLEJO.U.uReflY },
       vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader: [
         'uniform float uTime; uniform float uScale; uniform float uFogD; uniform vec3 uColor; uniform vec3 uDeep; uniform vec3 uFog; uniform vec3 uSky; varying vec3 vW;',
+        'uniform sampler2D uRefl; uniform mat4 uReflM; uniform float uReflOn; uniform float uReflY;',
         'vec2 h2(vec2 p){ p = vec2(dot(p,vec2(127.1,311.7)), dot(p,vec2(269.5,183.3))); return fract(sin(p)*43758.5453); }',
         'float voro(vec2 p){ vec2 n = floor(p), f = fract(p); float md = 8.0, md2 = 8.0;',
         ' for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g = vec2(float(i),float(j)); vec2 o = h2(n+g); o = 0.5+0.45*sin(uTime*0.7+6.2831*o); vec2 r = g+o-f; float d = dot(r,r); if(d<md){ md2 = md; md = d; } else if(d<md2){ md2 = d; } }',
@@ -270,6 +271,8 @@
         'void main(){ vec2 p = vW.xz*uScale; float e = voro(p); float l1 = 1.0-smoothstep(0.0,0.06,e); float e2 = voro(p*0.55+vec2(3.1,1.7)); float l2 = 1.0-smoothstep(0.0,0.06,e2);',
         ' vec3 c = mix(uDeep, uColor, 0.55+0.45*sin(vW.x*0.04+vW.z*0.06+uTime*0.2)); c = mix(c, vec3(1.0), clamp(l1+0.35*l2,0.0,1.0)*0.18);',
         ' vec3 V = normalize(cameraPosition-vW); float fr = pow(1.0-clamp(V.y,0.0,1.0),4.0); c = mix(c, uSky, 0.15+0.60*fr);',
+        // reflejo planar (13g): solo en el plano de agua elegido y en calidad alta; las ondas desplazan un poco la muestra
+        ' if (uReflOn > 0.5 && abs(vW.y - uReflY) < 0.03) { vec4 pr = uReflM * vec4(vW, 1.0); vec2 ruv = pr.xy / pr.w + vec2(e - 0.5, l1 - 0.5) * 0.012; vec3 rc = min(texture2D(uRefl, ruv).rgb, vec3(1.1)) * mix(vec3(1.0), uColor * 1.6, 0.35); vec2 bo = smoothstep(vec2(0.0), vec2(0.04), ruv) * smoothstep(vec2(0.0), vec2(0.04), 1.0 - ruv); c = mix(c, rc, (0.1 + 0.32 * fr) * bo.x * bo.y); }',
         ' float dist = length(vW-cameraPosition); float f = 1.0-exp(-uFogD*uFogD*dist*dist); c = mix(c, uFog, clamp(f,0.0,1.0));',
         ' gl_FragColor = vec4(c,1.0);',
         ' #include <tonemapping_fragment>', ' #include <colorspace_fragment>', '}'
