@@ -79,7 +79,7 @@ Plan en entregas (una entrega = un commit probado; WebGPU al final):
 9. Kit modular de muros por código (recto, esquina, T, rampa) con biseles y AO en vértices, instanciado.
 10. WebGPURenderer con alternativa WebGL 2 (la Parte B está fusionada).
 - [x] 5.1 Hoyo en uno cinematográfico
-- [ ] 5.2 Repeticiones y fantasmas (fantasma del mejor tiempo en el diario)
+- [x] 5.2 Repeticiones y fantasmas (fantasma del mejor tiempo en el diario)
 - [ ] 5.3 AO horneada por nivel
 - [ ] 5.4 Cielo físico (Sky) y reflejo planar del agua en calidad alta
 - [ ] 5.5 Determinismo entre navegadores (trigonometría propia en la física nueva); validación de récords documentada

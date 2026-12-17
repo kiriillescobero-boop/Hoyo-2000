@@ -279,3 +279,9 @@
   body.cine #power,body.cine #keys,body.cine #hint,body.cine #offArrow{opacity:0!important;transition:opacity .3s}
   @keyframes cineBarra{from{transform:scaleY(0)}to{transform:scaleY(1)}}
   @media (prefers-reduced-motion:reduce){ body.cine:before,body.cine:after{animation:none} }
+  /* ---------------------------------------------------------------- repeticiones (bloque 5.2) */
+  #repBarra{position:fixed;left:50%;bottom:calc(16px + var(--sB));transform:translateX(-50%);z-index:45;display:flex;align-items:center;gap:12px;background:var(--c-panel-2);padding:8px 10px 8px 14px;border-radius:var(--r-pill);box-shadow:var(--sombra-2);font-weight:800}
+  #repBarra[hidden]{display:none}
+  #repBarra .rep-et{color:var(--c-acento);display:inline-flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:.04em}
+  #repBarra .gbtn{padding:6px 14px;font-size:14px;min-height:40px}
+  body.repeticion #power,body.repeticion #keys,body.repeticion #hint,body.repeticion #offArrow{opacity:0!important}
