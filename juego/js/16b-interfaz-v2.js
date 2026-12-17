@@ -9,6 +9,52 @@
   icoEn('btnGift', 'regalo'); icoEn('btnSettings', 'ajustes'); icoEn('btnEditName', 'lapiz'); icoEn('btnMenu', 'pausa'); icoEn('btnCam', 'camara');
   icoEn('btnTabla', 'lista'); icoEn('careerHome', 'inicio'); icoEn('playIco', 'jugar'); icoEn('hudClock', 'reloj');
   pintarIconos();
+  // ---------------------------------------------------------------- emoji → iconos SVG (auditoría final)
+  // Muchas pantallas antiguas (misiones, social, multijugador, comunidad, avisos) escriben su texto con emoji. En vez
+  // de reescribirlas una a una, cualquier texto que aparezca en la página pasa por aquí: los emoji con un icono propio
+  // se cambian por ese SVG (mismo estilo en todos los sistemas) y el resto (caras del chat, medallas, objetos de la
+  // tienda) se deja como está. No toca <select>/<option>, campos de texto ni lienzos.
+  const EMOJI_ICO = {
+    '⭐': 'estrella', '🌟': 'estrella', '🎯': 'diana', '🤖': 'robot', '🌍': 'mundo', '🌐': 'mundo', '✨': 'brillo', '💎': 'brillo',
+    '🏆': 'trofeo', '🏅': 'trofeo', '⛳': 'bandera', '👥': 'social', '🤝': 'social', '🏠': 'inicio', '📋': 'lista', '📜': 'lista',
+    '🎁': 'regalo', '👀': 'ojo', '✅': 'ok', '✔': 'ok', '🔒': 'candado', '💾': 'guardar', '🔑': 'llave', '👏': 'confeti', '🎉': 'confeti',
+    '🔥': 'fuego', '🏌': 'golf', '✏': 'lapiz', '➕': 'mas', '👤': 'usuario', '🚪': 'salir', '⏳': 'reloj', '⏱': 'reloj', '📅': 'diario',
+    '🗓': 'diario', '📐': 'regla', '🧰': 'llave', '🔨': 'crear', '📨': 'chat', '💬': 'chat', '🛡': 'escudo', '🎮': 'multi', '🪙': 'monedas',
+    '💸': 'monedas', '👑': 'corona', '📊': 'tendencia', '🛍': 'tienda', '🎡': 'ruleta', '🎲': 'ruleta', '🚀': 'rayo', '⚡': 'rayo',
+    '🎨': 'paleta', '🎥': 'camara', '🗑': 'borrar', '📂': 'carpeta', '❌': 'cerrar', '✖': 'cerrar', '🗺': 'mapa', '⚙': 'ajustes',
+    '⚔': 'rayo', '🖱': 'toque', '🔊': 'sonido', '🔇': 'mudo', '🎵': 'musica', 'ℹ': 'info', '❓': 'ayuda', '⚠': 'aviso', '📤': 'exportar',
+    '📥': 'importar', '🔗': 'compartir', '📱': 'movil', '🏁': 'meta', '🧩': 'cubo', '📦': 'cubo', '▶': 'jugar', '◀': 'izq'
+  };
+  const RE_EMOJI = new RegExp('(' + Object.keys(EMOJI_ICO).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\uFE0F?\\s?', 'u');
+  const RE_EMOJI_G = new RegExp(RE_EMOJI.source, 'gu');
+  function iconizarEmoji(root) {
+    if (!root || !RE_EMOJI.test(root.textContent || '')) return;
+    const nodos = [];
+    if (root.nodeType === 3) nodos.push(root);
+    else { const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) if (RE_EMOJI.test(n.textContent)) nodos.push(n); }
+    for (const n of nodos) {
+      const pa = n.parentNode; if (!pa || pa.closest && pa.closest('select,option,textarea,input,svg,canvas,script,style,[data-sin-iconos]')) continue;
+      const fr = document.createDocumentFragment(), t = n.textContent; let i = 0;
+      t.replace(RE_EMOJI_G, (m, e, pos) => {
+        if (pos > i) fr.appendChild(document.createTextNode(t.slice(i, pos)));
+        const sp = document.createElement('span'); sp.className = 'ico-e'; sp.innerHTML = ico(EMOJI_ICO[e]); fr.appendChild(sp);
+        if (/\s$/.test(m)) fr.appendChild(document.createTextNode(' '));
+        i = pos + m.length; return m;
+      });
+      if (i < t.length) fr.appendChild(document.createTextNode(t.slice(i)));
+      pa.replaceChild(fr, n);
+    }
+  }
+  {
+    let pendientes = [], programado = false;
+    const vaciar = () => { programado = false; const L = pendientes; pendientes = []; obs.disconnect(); for (const n of L) if (n.isConnected) iconizarEmoji(n); obs.observe(document.body, OPC); };
+    const OPC = { childList: true, subtree: true, characterData: true };
+    const obs = new MutationObserver((ms) => {
+      for (const m of ms) { if (m.type === 'characterData') pendientes.push(m.target); else for (const n of m.addedNodes) if (n.nodeType === 1 || n.nodeType === 3) pendientes.push(n); }
+      if (pendientes.length && !programado) { programado = true; queueMicrotask(vaciar); }
+    });
+    iconizarEmoji(document.body); obs.observe(document.body, OPC);
+  }
 
   // ---------------------------------------------------------------- navegación
   const NAV_DE = { menu: 'inicio', career: 'jugar', shop: 'personalizar' };

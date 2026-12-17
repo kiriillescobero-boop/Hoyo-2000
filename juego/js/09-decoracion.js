@@ -129,7 +129,7 @@
       const d2 = new THREE.Mesh(new THREE.SphereGeometry(50, 16, 12), fisico ? dome.material : new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide })); es.add(d2);
       const sb = new THREE.Mesh(new THREE.SphereGeometry(6, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff').multiplyScalar(theme.stars ? 2 : 4) }));
       sb.position.copy(sun.position.clone().sub(sun.target.position).normalize().multiplyScalar(40)); es.add(sb);
-      const rt = pmrem.fromScene(es, 0.05); if (envTex) envTex.dispose(); envTex = rt.texture; scene.environment = envTex;
+      const rt = pmrem.fromScene(es, 0.04); if (envTex) envTex.dispose(); envTex = rt.texture; scene.environment = envTex;
       es.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material !== dome.material) o.material.dispose(); } });
     } catch (e) { scene.environment = null; envClave = ''; }
     return { dome, tex };

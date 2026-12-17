@@ -288,3 +288,15 @@
   /* mando (5.7): con mando conectado el foco siempre se ve y se ocultan las pistas de ratón */
   body.mando :focus{outline:3px solid var(--c-foco)!important;outline-offset:3px}
   body.mando .solo-raton{display:none!important}
+  /* auditoría final: iconos en lugar de emoji, avisos por encima de las ventanas, textos ≥ 14 px y objetivos de 44 px */
+  .ico-e{display:inline-flex;vertical-align:-.16em;margin-right:.12em}
+  .ico-e .ico{width:1.15em;height:1.15em}
+  #toast{z-index:70}
+  body:has(#modalWrap.show) #toast{top:calc(8px + var(--sT))}
+  .hb .st{font-size:14px} .it .price{font-size:14px} .it .own{font-size:14px} .msbar span{font-size:14px}
+  .msdotn,.iconbtn .badge,.mtabs2 .tdot{font-size:14px}
+  #powerPct{font-size:14px;-webkit-text-stroke:3px rgba(0,0,0,.55);paint-order:stroke fill}
+  #btnEditName{min-width:44px;min-height:44px}
+  #campoPrev,#campoNext{min-width:44px;min-height:44px}
+  .btnrow .gbtn,.closeX{min-height:44px} .closeX{min-width:44px}
+  .modal:has(> .closeX) .mtabs2{margin-right:30px}
