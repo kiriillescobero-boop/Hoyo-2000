@@ -10,6 +10,7 @@
       <div class="set">${ico('brillo')} Calidad <select id="sQ"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></div>
       <div class="set">${ico('cubo')} Sombras <input type="checkbox" id="sSh" ${s.shadows ? 'checked' : ''}></div>
       <div class="set">${ico('vibrar')} Vibración <input type="checkbox" id="sVib" ${s.vib && Haptic.ok ? 'checked' : ''} ${Haptic.ok ? '' : 'disabled title="Este dispositivo o navegador no puede vibrar"'}></div>
+      <div class="set">${ico('trofeo')} Comentarista en torneos <input type="checkbox" id="sCom" ${s.comentarista !== false ? 'checked' : ''}></div>
       <div class="set">${ico('info')} Consejos <input type="checkbox" id="sHt" ${s.hints ? 'checked' : ''}></div>
       <div class="set">${ico('mundo')} Idioma <select disabled><option>Español</option></select></div>
       <div class="verlinea">${VERSION_TXT}</div>`,
@@ -23,6 +24,7 @@
     $('#sQ').onchange = (e) => { s.quality = e.target.value; applyQuality(); persist(); };
     $('#sSh').onchange = (e) => { s.shadows = e.target.checked; applyQuality(); scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); persist(); };
     $('#sVib').onchange = (e) => { s.vib = e.target.checked; persist(); if (s.vib) Haptic.go(20); };
+    $('#sCom').onchange = (e) => { s.comentarista = e.target.checked; persist(); };
     $('#sHt').onchange = (e) => { s.hints = e.target.checked; persist(); };
   }
   function openHelp() {

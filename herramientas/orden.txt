@@ -22,6 +22,7 @@ juego/js/04-guardado.js
 juego/js/05-cuenta.js
 juego/js/06-sonido.js
 juego/js/06b-audio-v2.js
+juego/js/06c-musica.js
 juego/js/07-graficos.js
 juego/js/07b-reflejo.js
 juego/js/08-bola-y-cosmeticos.js

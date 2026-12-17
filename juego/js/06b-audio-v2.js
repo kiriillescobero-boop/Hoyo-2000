@@ -226,9 +226,10 @@
       const clics = sndRng() < 0.5 ? [0, 0.1, 0.19] : [0, 0.13];
       clics.forEach((d) => { const r = variar(), k = 1 - d / 0.25; this.noise(0.012, 0.22 * k * r.g, 4200 * r.f, t + d, 'highpass'); this.tone(1900 * r.f, 0.02, 'triangle', 0.07 * k * r.g, 1400 * r.f, t + d); });
       this.muestra(this.banco.copa, 0.75, 1, t + 0.27);
-      const arp = t + 0.49;
-      this.tone(523, 0.12, 'sine', 0.2, 0, arp); this.tone(659, 0.12, 'sine', 0.2, 0, arp + 0.11); this.tone(784, 0.3, 'sine', 0.22, 0, arp + 0.22);
+      this.arpHoyo(t + 0.49);
     };
+    // remate de la copa; la música adaptativa (06c) lo sustituye por uno en la tonalidad del bioma y al compás
+    Snd.arpHoyo = function (arp) { this.tone(523, 0.12, 'sine', 0.2, 0, arp); this.tone(659, 0.12, 'sine', 0.2, 0, arp + 0.11); this.tone(784, 0.3, 'sine', 0.22, 0, arp + 0.22); };
     // rodadura: k = v / vMax; fundido entre superficies, playbackRate 0,8 + 0,5·k, ganancia k^0,7 y paso bajo de
     // 800 a 6.000 Hz (en escala logarítmica)
     Snd.setRoll = function (speed, surface) {
