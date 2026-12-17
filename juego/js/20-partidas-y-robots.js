@@ -193,7 +193,7 @@
   }
   function setupLocal(bots) {
     const html = bots
-      ? `<h2>Contra robots</h2><div class="set">Robots <div class="seg" id="nbSeg"><button data-n="1">1</button><button data-n="2" class="on">2</button><button data-n="3">3</button></div></div><div class="set">Dificultad <div class="seg" id="dfSeg"><button data-d="0.35">Fácil</button><button data-d="0.65" class="on">Normal</button><button data-d="0.9">Difícil</button></div></div>${holeSetHtml()}`
+      ? `<h2>Contra robots</h2><div style="font-weight:700;color:#bcd3ff;margin-bottom:6px">Jugáis todos a la vez, cada uno con su bola. Fácil: suele acabar unos 2 golpes por encima del par · Normal: cerca del par · Difícil: por debajo del par.</div><div class="set">Robots <div class="seg" id="nbSeg"><button data-n="1">1</button><button data-n="2" class="on">2</button><button data-n="3">3</button></div></div><div class="set">Dificultad <div class="seg" id="dfSeg"><button data-d="0.35">Fácil</button><button data-d="0.65" class="on">Normal</button><button data-d="0.9">Difícil</button></div></div>${holeSetHtml()}`
       : `<h2>Amigos en este dispositivo</h2><div style="font-weight:700;color:#bcd3ff">Jugáis por turnos en el mismo ordenador o móvil.</div><div class="plist">${[save.name, 'Jugador 2', '', ''].map((n, i) => `<input data-p="${i}" placeholder="Jugador ${i + 1}${i > 1 ? ' (opcional)' : ''}" value="${esc(n)}" maxlength="14">`).join('')}</div>${holeSetHtml()}`;
     modal(html, [{ label: '▶ Empezar', cls: 'y', keep: true, fn: () => {
       const holes = readHoleSet();
@@ -211,11 +211,23 @@
     $('#lhS').onchange = (e) => { $('#lhPickRow').style.display = e.target.value === 'pick' ? '' : 'none'; };
   }
   function startMatch(players, holes, special) {
-    botStop(); match.special = special || null; match.gen = (match.gen || 0) + 1; match.players = players; match.holes = holes; match.idx = 0; match.turn = 0; mode = 'match'; matchPlayTurn(); }
+    botStop(); robotsParar(); match.special = special || null; match.gen = (match.gen || 0) + 1; match.players = players; match.holes = holes; match.idx = 0; match.turn = 0; mode = 'match';
+    // con robots y una sola persona se juega a la vez: cada uno con su bola en el mismo hoyo
+    match.aLaVez = players.some(p => p.bot) && players.filter(p => !p.bot).length === 1 && players[0] && !players[0].bot;
+    matchPlayTurn(); }
   function matchPlayTurn() {
     const p = match.players[match.turn], n = match.holes[match.idx];
     const c = careerHole(n);
     mode = 'match';
+    if (match.aLaVez) {
+      if (botDrv.wasBot) { botDrv.wasBot = false; rebuildPlayer(); }
+      const yo = match.players[0];
+      startPlay(c, { title: `Hoyo ${match.idx + 1} de ${match.holes.length}`, sub: `Par ${c.par} · jugáis todos a la vez` });
+      $('#turnTag').style.display = 'block'; $('#turnTag').textContent = `🎯 ${yo.name} contra ${match.players.length - 1} robot${match.players.length > 2 ? 's' : ''} · a la vez`;
+      $('#hudName').textContent = yo.name;
+      robotsEmpezar(c, match.players.filter(q => q.bot));
+      return;
+    }
     if (p.bot) {
       startPlay(c, { title: `Turno de ${p.name}`, sub: `Hoyo ${match.idx + 1} de ${match.holes.length} · Par ${c.par}` });
       botStart(p);
@@ -227,7 +239,9 @@
     $('#turnTag').style.display = match.players.length > 1 ? 'block' : 'none'; $('#turnTag').textContent = `🎯 Turno de ${p.name}`;
     $('#hudName').textContent = p.name;
   }
-  function matchHumanDone(s) { const p = match.players[match.turn]; if (p.bot) { botStop(); toast(`🤖 ${p.name}: ${s} golpe${s === 1 ? '' : 's'}`, 1600); } p.scores[match.idx] = s; if (p.me) addXP(10); setTimeout(matchNext, p.bot ? 1100 : 300); }
+  function matchHumanDone(s) {
+    if (match.aLaVez) { const yo = match.players[0]; yo.scores[match.idx] = s; addXP(10); robotsHumanoHecho(); return; }
+    const p = match.players[match.turn]; if (p.bot) { botStop(); toast(`🤖 ${p.name}: ${s} golpe${s === 1 ? '' : 's'}`, 1600); } p.scores[match.idx] = s; if (p.me) addXP(10); setTimeout(matchNext, p.bot ? 1100 : 300); }
   function matchNext() {
     if (mode !== 'match') return;
     match.turn++;

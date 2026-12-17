@@ -300,13 +300,14 @@
     requestAnimationFrame(frame);
     const rawDt = Math.min(0.25, (now - last) / 1000); const dt = Math.min(0.05, rawDt); last = now;
     if (state === 'play' || state === 'spectate') adaptRes(rawDt);
-    const spd = botDrv.on && mode === 'match' ? botDrv.fast : 1;
+    const spd = botDrv.on && mode === 'match' ? botDrv.fast : robotsVelocidad();
     simTime += dt * spd;
     if (renderMode === 'show') { updateShow(dt); renderer.render(show, showCam); return; }
     if (edv.grid) edv.grid.visible = edv.board.visible = edv.cursor.visible = renderMode === 'edit';
     if (renderMode === 'edit') { edFrame(dt); return; }
     if (!course) return;
     botDrive(dt);
+    robotsFrame(dt * spd);
     if (state === 'play') {
       acc += dt * spd; let n = 0;
       if (isPaused()) { acc = 0; if (ball.tBase != null) ball.tBase += dt; if (auto.pend) auto.pend.t += dt; }

@@ -9,7 +9,10 @@
     },
     buildField() {
       const c = course, key = ckey, D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-      const blocked = (cell) => { const x = cell.i + 0.5, z = cell.j + 0.5; if (cell.type === 'water' || cell.type === 'pit') return true; for (const b of c.blocks) if (!b.door && !b.mover && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) return true; return false; };
+      // casilla tapada: agua, hoyo sin fondo o un bloque que la cubre casi entera. Antes bastaba con que un bloque
+      // tapara el centro, y una caja pequeña en un paso estrecho cortaba el camino (el piloto y los robots no veían
+      // la salida, como en el hoyo 198); ahora, si queda hueco al lado, la bola puede pasar por la casilla.
+      const blocked = (cell) => { if (cell.type === 'water' || cell.type === 'pit') return true; const i = cell.i, j = cell.j; for (const b of c.blocks) if (!b.door && !b.mover && b.x0 <= i + 0.2 && b.x1 >= i + 0.8 && b.z0 <= j + 0.2 && b.z1 >= j + 0.8) return true; return false; };
       const rev = new Map();
       const add = (a, b) => { if (!rev.has(b)) rev.set(b, []); rev.get(b).push(a); };
       for (const a of c.cells.values()) {
@@ -189,6 +192,12 @@
     _guia: () => ({ n: guideMesh.count, completa: guiaCompleta(), mundo: course && course.world }),
     // pruebas: el objeto de sonido (para grabar los sonidos sin conexión y medir la música)
     _snd: Snd,
+    // pruebas: un robot de nivel 'facil' | 'normal' | 'dificil' juega entero un hoyo de la carrera (simulado)
+    _robotHoyo: (n, nv, semilla) => robotJuegaHoyo(n, nv, semilla || 1),
+    _robots: () => robots.lista.map(rb => ({ nombre: rb.p.name, nivel: rb.nv, golpes: rb.golpes, hecho: rb.hecho, fase: rb.fase, x: +rb.st.x.toFixed(2), z: +rb.st.z.toFixed(2) })),
+    // pruebas: partida contra robots (uno por nivel que se pase) y dar por terminado tu hoyo
+    _partidaRobots: (skills, hoyos) => { const names = ['Robo-Pepe', 'Chispitas', 'Tornillo']; startMatch([{ name: save.name, bot: false, me: true, scores: [] }].concat(skills.map((sk, i) => ({ name: names[i], bot: true, style: BOT_STYLES[i % 3], cos: botCos(names[i]), skill: sk, scores: [] }))), hoyos); },
+    _terminarHoyo: () => { if (mode === 'match' && state === 'play') { state = 'result'; matchHumanDone(Math.max(1, strokes)); } },
     _temblor: () => ({ t: temblor.t, off: temblor.off.length() }),
     // pruebas: giro de la esfera de la bola y de su decoración (gorro, cara)
     _bola: () => player ? { esfera: player.ball.quaternion.toArray().map(v => +v.toFixed(4)), deco: +player.deco.rotation.y.toFixed(3), sombra: player.sombra ? { ve: player.sombra.visible, y: +player.sombra.position.y.toFixed(3), esc: +player.sombra.scale.x.toFixed(2), op: +player.sombra.material.opacity.toFixed(2), air: !!ball.air, by: +ball.y.toFixed(3) } : null, hacia: +Math.atan2(camera.position.x - ball.x, camera.position.z - ball.z).toFixed(3) } : null,

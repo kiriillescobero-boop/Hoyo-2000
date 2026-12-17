@@ -34,6 +34,7 @@ juego/js/17-carrera.js
 juego/js/18-personalizar.js
 juego/js/19-ajustes-y-ayuda.js
 juego/js/20-partidas-y-robots.js
+juego/js/20b-robots-a-la-vez.js
 juego/js/21-multijugador.js
 juego/js/21b-marcador.js
 juego/js/22-editor.js
