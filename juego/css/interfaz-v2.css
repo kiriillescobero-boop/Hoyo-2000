@@ -258,3 +258,18 @@
   #editor.movil #edInfo{top:calc(var(--edTopH,52px) + 8px);bottom:auto;right:8px;left:auto;max-width:min(300px,70vw);font-size:13px;padding:6px 10px}
   #editor.movil #edSelBar{bottom:calc(66px + var(--sB))}
   @media (prefers-reduced-motion:reduce){ #editor.movil #edLeft{transition:none} }
+  /* ---------------------------------------------------------------- COMUNIDAD v2 (bloque 4.6) */
+  .comlist{max-height:52vh;overflow:auto}
+  .comh{flex-wrap:wrap}
+  .comh .comt{flex:1 1 200px;min-width:0;line-height:1.35}
+  .comh .comb{display:flex;gap:6px;align-items:center}
+  .comh .comb .gbtn{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+  .comh .est{color:var(--c-oro);letter-spacing:1px}.comh .est i{font-style:normal;color:rgba(255,255,255,.25)}
+  .dif{display:inline-block;font-size:13px;font-weight:900;color:#0b1d44;background:var(--c);border-radius:var(--r-pill);padding:1px 8px;vertical-align:1px}
+  .gbtn.like .ico{color:#ffb3c0}.gbtn.like.on{background:linear-gradient(#ff5c8a,#d6336c)}.gbtn.like.on .ico{color:#fff}
+  .colsel{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+  .colnueva{display:flex;gap:8px;margin-top:10px}
+  .colnueva input{flex:1;min-width:0;background:#0f2a66;color:#fff;border:0;border-radius:var(--r-1);padding:8px 10px;font-weight:800;font-size:16px}
+  .comres{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .comres .gbtn{display:inline-flex;align-items:center;gap:6px}
+  .sub{color:var(--c-mut);font-weight:700;font-size:14px}

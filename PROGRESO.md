@@ -64,7 +64,7 @@ Parte B (rama `mejoras-noche-vite`)
 - [x] 4.3 Rectángulo, línea, selección (copiar, pegar, girar, reflejar), pincel de altura y prefabricados
 - [x] 4.4 Par automático y tasa de éxito con el robot; trayectoria simulada mientras se edita
 - [x] 4.5 Errores marcados en la casilla con contorno rojo
-- [ ] 4.6 Comunidad: dificultad real, me gusta, destacados, remezclar, colecciones (servidor solo documentado)
+- [x] 4.6 Comunidad: dificultad real, me gusta, destacados, remezclar, colecciones (servidor solo documentado)
 
 ## Bloque 5 · Saltos de calidad
 - [ ] 5.1 Hoyo en uno cinematográfico

@@ -47,6 +47,7 @@ juego/js/21b-marcador.js
 juego/js/22-editor.js
 juego/js/22b-editor-v2.js
 juego/js/23-comunidad.js
+juego/js/23b-comunidad-v2.js
 juego/js/24-misiones.js
 juego/js/25-social.js
 juego/js/26-instalar-app.js

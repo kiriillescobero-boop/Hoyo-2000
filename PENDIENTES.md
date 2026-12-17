@@ -38,3 +38,6 @@ Lo que no se ha podido hacer (o solo en parte), con el motivo.
 - **Estado:** provisional. `juego/js/06b-audio-v2.js` fabrica el banco por síntesis al arrancar el audio (putter 3 fuerzas × 2 tomas, bucles de rodadura de 2 s para césped, arena, hielo, madera y metal, choques de madera, piedra y metal, copa, agua, fuegos, giro, ventilador, chapoteo y un ambiente de 8 s por tipo de bioma). Lo imprescindible se hace en el primer toque (~60 ms en esta máquina) y el resto en tareas de 1 en 1.
 - **Motivo:** freesound, Sonniss y similares no se pueden descargar desde aquí.
 - **Cómo terminarlo:** grabar o elegir las muestras, exportarlas a Opus (`ffmpeg -i x.wav -c:a libopus -b:a 64k x.opus`) y a AAC (`-c:a aac -b:a 96k x.m4a`), dejarlas en `vite/public/sonido/` y, en `initV2`, sustituir cada `FABRICAS[k]()` por `await Snd.cargarMuestra('sonido/' + k)` (ya elige `.opus` o `.m4a` con `canPlayType`). Los nombres de las claves del banco son los de `FABRICAS`.
+
+## 4.6 · Comunidad: parte de servidor
+Escrita y documentada en `docs/SERVIDOR-COMUNIDAD.md`, sin aplicar (no se tocan servidores en vivo). Para activarla: aplicar la migración y los puntos nuevos en `servidor/src/index.js`, desplegar en pruebas y poner `COMUNIDAD_V2_SERVIDOR = true` en `juego/js/23b-comunidad-v2.js`. Hasta entonces la dificultad es estimada con el robot y los «me gusta» son locales.

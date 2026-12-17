@@ -40,7 +40,7 @@
     }
     modal(`<h2>📨 Enviando…</h2><div class="center">El robot lo ha hecho en ${best} golpe${best === 1 ? '' : 's'}.</div>`, [], true);
     try {
-      await apiJSON('/holes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: ed.title, par: ed.par, author: save.name, theme: ed.theme || 0, robot: best, data: encodeLevel(ed) }) });
+      await apiJSON('/holes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: ed.title, par: ed.par, author: save.name, theme: ed.theme || 0, robot: best, remixOf: ed.remixOf || undefined, data: encodeLevel(ed) }) });
       modal(`<h2>✅ ¡Hoyo aprobado y publicado!</h2><div class="center" style="font-size:17px">El robot lo ha metido en <b>${best}</b> golpe${best === 1 ? '' : 's'} (par ${ed.par}).<br>Ya está en <b>Carrera → 🌍 Comunidad</b> para que lo juegue todo el mundo.</div>`, [{ label: '¡Genial!', cls: 'g', fn: () => { } }]);
       save.sentHashes = save.sentHashes || []; const ecode = encodeLevel(ed); let hh = 5381; for (let q = 0; q < ecode.length; q++) hh = ((hh * 33) ^ ecode.charCodeAt(q)) >>> 0; const hk = hh.toString(36) + ':' + ecode.length; if (!save.sentHashes.includes(hk)) { save.sentHashes.push(hk); Snd.coin(); addCoins(25); msEv('commMade'); msAfter(); }
     } catch (e) {
