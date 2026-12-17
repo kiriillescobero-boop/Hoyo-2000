@@ -59,11 +59,11 @@ Parte B (rama `mejoras-noche-vite`)
 - [~] 3.14 PannerNode en molinos/cascadas/ventiladores, reverb por bioma, Opus/AAC — Panner y reverb hechos; Opus/AAC preparado (sin archivos)
 
 ## Bloque 4 · Editor de hoyos
-- [ ] 4.1 Deshacer / rehacer (Ctrl+Z / Ctrl+Y, dos dedos)
-- [ ] 4.2 Diseño móvil: barra superior con menú ⋯, paleta en hoja inferior de 4 columnas, tablero a pantalla completa, mantener para borrar, instrucciones táctiles/ratón
-- [ ] 4.3 Rectángulo, línea, selección (copiar, pegar, girar, reflejar), pincel de altura y prefabricados
-- [ ] 4.4 Par automático y tasa de éxito con el robot; trayectoria simulada mientras se edita
-- [ ] 4.5 Errores marcados en la casilla con contorno rojo
+- [x] 4.1 Deshacer / rehacer (Ctrl+Z / Ctrl+Y, dos dedos)
+- [x] 4.2 Diseño móvil: barra superior con menú ⋯, paleta en hoja inferior de 4 columnas, tablero a pantalla completa, mantener para borrar, instrucciones táctiles/ratón
+- [x] 4.3 Rectángulo, línea, selección (copiar, pegar, girar, reflejar), pincel de altura y prefabricados
+- [x] 4.4 Par automático y tasa de éxito con el robot; trayectoria simulada mientras se edita
+- [x] 4.5 Errores marcados en la casilla con contorno rojo
 - [ ] 4.6 Comunidad: dificultad real, me gusta, destacados, remezclar, colecciones (servidor solo documentado)
 
 ## Bloque 5 · Saltos de calidad

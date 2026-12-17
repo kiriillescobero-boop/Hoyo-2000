@@ -343,6 +343,7 @@
     simTime += dt * spd;
     if (renderMode === 'show') { updateShow(dt); renderer.render(show, showCam); return; }
     if (edv.grid) edv.grid.visible = edv.board.visible = edv.cursor.visible = renderMode === 'edit';
+    if (renderMode !== 'edit') edOcultarV2();
     if (renderMode === 'edit') { edFrame(dt); return; }
     if (!course) return;
     botDrive(dt);

@@ -212,3 +212,49 @@
     #menu .logo{top:calc(96px + var(--sT))}
   }
   @media (orientation:portrait) and (max-width:820px){ #career .topbar{display:none} }
+
+  /* ---------------------------------------------------------------- EDITOR v2 (bloque 4) */
+  #edTop .gbtn.iconed{display:inline-flex;align-items:center;gap:6px}
+  #edTop .gbtn:disabled{opacity:.4;cursor:default}
+  #edUndo,#edRedo,#edMas{min-width:40px;justify-content:center}
+  #edMas{display:none}
+  #edInfo .ico{width:1.1em;height:1.1em}
+  #edInfo .sub{font-weight:600;color:var(--c-mut);font-size:13px}
+  #edInfo .edpar{margin-top:6px;display:flex;flex-direction:column;gap:6px}
+  #edInfo .edpar .gbtn{font-size:14px;padding:6px 10px}
+  #edParRes{font-size:14px;color:#e8f0ff}
+  #edParRes .gbtn{margin-left:6px}
+  .edinstr{margin-top:10px;font-size:14px;font-weight:700;color:#bcd3ff}
+  .edinstr p{margin:8px 0 0;line-height:1.45}
+  .edinstr .gbtn{padding:4px 8px;font-size:14px}
+  .tool[aria-pressed="true"]{outline:0}
+  #edSelBar{position:absolute;left:50%;bottom:calc(12px + var(--sB));transform:translateX(-50%);z-index:5;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;background:var(--c-panel-2);padding:6px;border-radius:var(--r-2);box-shadow:var(--sombra-2);max-width:94vw}
+  #edSelBar[hidden]{display:none}
+  #edSelBar button{background:#1f3f7a;color:#fff;border-radius:var(--r-1);padding:8px 12px;font-weight:800;font-size:14px;min-height:40px}
+  #edSelBar button:disabled{opacity:.4}
+  .edmas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .edmas .gbtn{font-size:16px;padding:10px}
+  .edmas-campos{display:flex;gap:12px;flex-wrap:wrap;font-weight:800}
+  .edmas-campos input,.edmas-campos select{background:#0f2a66;color:#fff;border:0;border-radius:6px;padding:6px 8px;font-weight:800;font-size:16px}
+  .edmas-campos input{width:64px}
+  #edAsa{display:none}
+  /* móvil: barra arriba compacta con menú ⋯, tablero a pantalla completa y paleta en hoja inferior */
+  #editor.movil #edTop{height:auto;min-height:52px;flex-wrap:nowrap;overflow-x:auto;padding:calc(4px + var(--sT)) calc(8px + var(--sR)) 4px calc(8px + var(--sL));gap:6px}
+  #editor.movil #edTop .gbtn span{display:none}
+  #editor.movil #edTop .gbtn{padding:8px 10px;min-height:44px;min-width:44px;justify-content:center}
+  #editor.movil #edTitle{flex:1 1 90px;min-width:70px;width:auto;font-size:16px}
+  #editor.movil .edParLbl,#editor.movil #edPar,#editor.movil #edTheme,#editor.movil #edSave,#editor.movil #edList,#editor.movil #edExport,#editor.movil #edImport,#editor.movil #edNew{display:none}
+  #editor.movil #edMas{display:inline-flex}
+  #editor.movil #edCv{left:0;width:100%;top:var(--edTopH,52px);height:calc(100% - var(--edTopH,52px))}
+  #editor.movil #edLeft{top:auto;left:0;right:0;bottom:0;width:auto;height:auto;max-height:62vh;padding:0 10px calc(10px + var(--sB));border-radius:var(--r-3) var(--r-3) 0 0;background:var(--c-panel-2);box-shadow:0 -6px 24px rgba(0,0,0,.35);display:grid;grid-template-columns:repeat(4,1fr);gap:6px;align-content:start;transform:translateY(calc(100% - 58px - var(--sB)));transition:transform .25s ease;overflow:hidden}
+  #editor.movil #edLeft.abierta{transform:none;overflow:auto}
+  #editor.movil #edLeft h4{grid-column:1/-1;margin:6px 0 0}
+  #editor.movil #edLeft .tool{flex-direction:column;justify-content:center;gap:4px;margin:0;min-height:64px;padding:6px 4px;font-size:12px;line-height:1.15;text-align:center}
+  #editor.movil #edLeft .tool .sw{width:28px;height:28px;flex-basis:28px;font-size:16px}
+  #editor.movil #edLeft .edinstr{grid-column:1/-1}
+  #editor.movil #edAsa{display:flex;grid-column:1/-1;position:sticky;top:0;z-index:1;align-items:center;gap:10px;height:58px;background:var(--c-panel-2);color:#fff;font-weight:800;font-size:15px;padding:0 4px;width:100%}
+  #editor.movil #edAsa .sw{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+  #editor.movil #edAsa .tirador{margin-left:auto;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.5)}
+  #editor.movil #edInfo{top:calc(var(--edTopH,52px) + 8px);bottom:auto;right:8px;left:auto;max-width:min(300px,70vw);font-size:13px;padding:6px 10px}
+  #editor.movil #edSelBar{bottom:calc(66px + var(--sB))}
+  @media (prefers-reduced-motion:reduce){ #editor.movil #edLeft{transition:none} }

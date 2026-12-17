@@ -529,15 +529,18 @@
     }
     else if (ball.movingTime > 25) { ball.vx = ball.vz = ball.vy = 0; ballStopped(); }
   }
-  function simulateShot(from, angle, power, maxT) {
+  // ruta (opcional): array donde se apuntan x, y, z cada 3 pasos (la trayectoria que dibuja el editor)
+  function simulateShot(from, angle, power, maxT, ruta) {
     const s = { x: from.x, y: from.y, z: from.z, vx: 0, vy: 0, vz: 0, air: false, teleCd: 0, jumpCell: null, movingTime: 0, inHole: false, surface: 'grass', slide: true, wR: 0, cap: false, labio: null };
     const sp = MIN_SPEED + power * (MAX_SPEED - MIN_SPEED); s.vx = Math.sin(angle) * sp; s.vz = Math.cos(angle) * sp;
     const dt = 1 / 90; let ev = null;
     for (let k = 0; k < maxT * 90; k++) {
       ev = integrate(s, dt, simTime + k * dt, false);
+      if (ruta && k % 3 === 0) ruta.push(s.x, s.y, s.z);
       if (ev) break;
       if (!s.air && !s.inHole && Math.hypot(s.vx, s.vz) < 0.05) break;
     }
+    if (ruta) ruta.push(s.x, s.y, s.z);
     return { s, ev };
   }
 

@@ -47,8 +47,10 @@
     return (i >= 0 && j >= 0 && i < ED_W && j < ED_H) ? [i, j] : null;
   }
   function edApply(i, j, erase) {
-    const k = i + ',' + j; let c = ed.cells[k];
     const tool = erase ? 'erase' : edTool;
+    if (HERR_V2.has(tool)) return;   // formas, selección, pincel, piezas y pegar: los gestiona 22b-editor-v2.js
+    edGuardarPaso();   // deshacer: guarda el estado antes del primer cambio de cada trazo
+    const k = i + ',' + j; let c = ed.cells[k];
     if (tool === 'erase') { delete ed.cells[k]; }
     else if (tool === 'eraseObj') { if (c) delete c.o; }
     else if (['grass', 'sand', 'ice', 'water', 'boost', 'wind', 'jump', 'traps', 'pit', 'spring', 'spring1', 'bridge'].includes(tool)) { if (c && c.deco) c = null; c = ed.cells[k] = Object.assign(c || { lv: 0 }, { t: tool, d: edDir }); delete c.plat; if (c.ramp) { delete c.ramp; delete c.rk; delete c.rq; } }
