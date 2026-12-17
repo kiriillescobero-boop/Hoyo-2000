@@ -41,6 +41,7 @@ juego/js/13c-particulas.js
 juego/js/13d-posproceso.js
 juego/js/13e-cinematica.js
 juego/js/13f-repeticiones.js
+juego/js/13g-palo.js
 juego/js/14-controles.js
 juego/js/14b-mando.js
 juego/js/15-interfaz.js

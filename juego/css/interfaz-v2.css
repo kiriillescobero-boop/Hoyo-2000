@@ -157,7 +157,7 @@
   .hudpill .hp-t{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
   .hudpill .hp-who{padding-right:8px;margin-right:2px;border-right:2px solid rgba(255,255,255,.2);max-width:130px;overflow:hidden;text-overflow:ellipsis}
   #hudStrokes.good{color:#7dff7a} #hudStrokes.bad{color:#ffb08a}
-  .hudsub{position:absolute;top:calc(52px + var(--sT));left:calc(18px + var(--sL));font-size:14px;font-weight:800;color:var(--c-mut);text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap;max-width:calc(100vw - 120px);overflow:hidden;text-overflow:ellipsis}
+  .hudsub{position:absolute;top:calc(52px + var(--sT));left:calc(18px + var(--sL));font-size:14px;font-weight:800;color:#e4edff;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 6px rgba(0,20,60,.85);white-space:nowrap;max-width:calc(100vw - 120px);overflow:hidden;text-overflow:ellipsis}
   #hud .hudtr{top:calc(10px + var(--sT))!important;right:calc(10px + var(--sR));background:none;padding:0;display:flex;gap:10px;max-width:none}
   #hud .hudbr{right:calc(12px + var(--sR));bottom:calc(22px + var(--sB));display:block}
   #keys{top:auto;bottom:calc(16px + var(--sB));transform:none;flex-direction:row;flex-wrap:wrap;gap:4px 12px;max-width:min(520px,60vw);background:rgba(10,26,64,.75);font-size:14px}
@@ -300,3 +300,6 @@
   #campoPrev,#campoNext{min-width:44px;min-height:44px}
   .btnrow .gbtn,.closeX{min-height:44px} .closeX{min-width:44px}
   .modal:has(> .closeX) .mtabs2{margin-right:30px}
+  /* consejos por encima de la barra de fuerza y de la leyenda de teclas; la leyenda se quita tras 5 hoyos (sigue en Pausa) */
+  @media (min-width:561px){ #hint{bottom:calc(96px + var(--sB))} }
+  body.veterano #keys.solo-raton{display:none!important}

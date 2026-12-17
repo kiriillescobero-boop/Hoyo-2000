@@ -357,7 +357,7 @@
     if (mode === 'online' && (state === 'play' || state === 'holed')) { net.tickPos(dt); net.tickAim(dt); }
     specFrame(dt);
     Snd.duck(state === 'play' && ball.moving);   // la música baja mientras rueda la bola
-    quitarTemblor(); updateDynamic(dt); updateCamera(dt); cineCamara(rawDt); aplicarTemblor(dt); actualizarTrama(dt); actualizarSombras(); Snd.oyente(camera); musicaFrame();
+    quitarTemblor(); updateDynamic(dt); updateCamera(dt); cineCamara(rawDt); aplicarTemblor(dt); actualizarTrama(dt); actualizarSombras(); Snd.oyente(camera); musicaFrame(); paloFrame(rawDt);
     actualizarReflejo();   // 07b: reflejo planar del agua (calidad alta)
     renderizarEscena();
   }

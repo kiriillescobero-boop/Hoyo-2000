@@ -9,6 +9,10 @@
   icoEn('btnGift', 'regalo'); icoEn('btnSettings', 'ajustes'); icoEn('btnEditName', 'lapiz'); icoEn('btnMenu', 'pausa'); icoEn('btnCam', 'camara');
   icoEn('btnTabla', 'lista'); icoEn('careerHome', 'inicio'); icoEn('playIco', 'jugar'); icoEn('hudClock', 'reloj');
   pintarIconos();
+  // leyenda de teclas: se esconde cuando el jugador ya ha completado 5 hoyos (la ayuda sigue en Pausa y en Ajustes)
+  function marcarVeterano() { try { document.body.classList.toggle('veterano', Object.keys(save.holes || {}).length >= 5); } catch (e) { } }
+  marcarVeterano();
+  { const hiBase = holeIn; holeIn = function () { const r = hiBase.apply(this, arguments); marcarVeterano(); return r; }; }
   // ---------------------------------------------------------------- emoji → iconos SVG (auditoría final)
   // Muchas pantallas antiguas (misiones, social, multijugador, comunidad, avisos) escriben su texto con emoji. En vez
   // de reescribirlas una a una, cualquier texto que aparezca en la página pasa por aquí: los emoji con un icono propio

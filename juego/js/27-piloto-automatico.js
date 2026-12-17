@@ -185,6 +185,7 @@
     _consts: () => ({ MIN_SPEED, MAX_SPEED, HOLE_R: G.HOLE_R, R }),
     _camara: (v) => { camForzada = v || null; return course ? { hoyo: [course.hole.x, course.hole.y, course.hole.z], copa: profCopa, bola: [ball.x, ball.y, ball.z] } : null; },
     _efecto: (n) => { const h = course.hole; if (n === 'confeti') efectoConfeti(h.x, h.y, h.z); else if (n === 'fuegos') efectoFuegos(h.x, h.y, h.z); else if (n === 'agua') efectoAgua(h.x, h.y, h.z); else if (n === 'golpe') efectoGolpe(h.x + 0.5, h.y, h.z + 0.5, 1, 0, 0.8); else if (n === 'esquirlas') efectoEsquirlas(h.x, h.y, h.z, 6); return PART ? Object.keys(PART).map((k) => k + ':' + PART[k].n).join(' ') : ''; },
+    _palo: () => ({ t: PALO.t, vis: PALO.vis, visible: PALO.g.visible }),
     _tele: (forzar) => ({ activa: teleActiva(), n: TELE.n, informe: forzar ? teleInforme('prueba') : null }),
     _kit: () => ({ on: KIT.on, ultimo: KIT.ultimo || null }),
     _musica: () => Snd.mus && Snd.mus.capas ? { nivel: Snd.mus.nivel, tipo: Snd.mus.tipo, paso: Snd.mus.paso, capas: Snd.mus.capas.map((g) => +g.gain.value.toFixed(2)), publico: !!Snd.mus.publico, ctx: Snd.ctx.state } : null,

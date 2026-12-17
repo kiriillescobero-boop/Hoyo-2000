@@ -268,7 +268,11 @@
         'float voro(vec2 p){ vec2 n = floor(p), f = fract(p); float md = 8.0, md2 = 8.0;',
         ' for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g = vec2(float(i),float(j)); vec2 o = h2(n+g); o = 0.5+0.45*sin(uTime*0.7+6.2831*o); vec2 r = g+o-f; float d = dot(r,r); if(d<md){ md2 = md; md = d; } else if(d<md2){ md2 = d; } }',
         ' return sqrt(md2)-sqrt(md); }',
-        'void main(){ vec2 p = vW.xz*uScale; float e = voro(p); float l1 = 1.0-smoothstep(0.0,0.06,e); float e2 = voro(p*0.55+vec2(3.1,1.7)); float l2 = 1.0-smoothstep(0.0,0.06,e2);',
+        // (auditoría) las líneas tienen al menos 1,5 píxeles de ancho (fwidth) y pierden contraste en la misma proporción, y se
+        // desvanecen entre 14 y 55 m: de lejos ya no forman una red blanca de «cristal roto» hasta el horizonte
+        'void main(){ vec2 p = vW.xz*uScale; float dC = length(vW-cameraPosition); float lejos = 1.0-smoothstep(14.0,55.0,dC);',
+        ' float e = voro(p); float a1 = max(0.06, fwidth(e)*1.5); float l1 = (1.0-smoothstep(0.0,a1,e))*(0.06/a1)*lejos;',
+        ' float e2 = voro(p*0.55+vec2(3.1,1.7)); float a2 = max(0.06, fwidth(e2)*1.5); float l2 = (1.0-smoothstep(0.0,a2,e2))*(0.06/a2)*lejos;',
         ' vec3 c = mix(uDeep, uColor, 0.55+0.45*sin(vW.x*0.04+vW.z*0.06+uTime*0.2)); c = mix(c, vec3(1.0), clamp(l1+0.35*l2,0.0,1.0)*0.18);',
         ' vec3 V = normalize(cameraPosition-vW); float fr = pow(1.0-clamp(V.y,0.0,1.0),4.0); c = mix(c, uSky, 0.15+0.60*fr);',
         // reflejo planar (13g): solo en el plano de agua elegido y en calidad alta; las ondas desplazan un poco la muestra
