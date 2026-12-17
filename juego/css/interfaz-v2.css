@@ -36,7 +36,7 @@
   .iconbtn.big{width:58px;height:58px;border-radius:18px}
   .iconbtn.big .ico{width:30px;height:30px}
   .iconbtn.sm{width:36px;height:36px;border-radius:10px}
-  .iconbtn .badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ff3b3b;color:#fff;font-size:13px;font-weight:900;line-height:22px;text-align:center;box-shadow:0 0 0 2px #fff}
+  .iconbtn .badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ff3b3b;color:#fff;font-size:14px;font-weight:900;line-height:22px;text-align:center;box-shadow:0 0 0 2px #fff}
   /* etiquetas de teclado: solo con ratón */
   kbd.k{display:none;position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);font:800 11px/1 var(--f-ui);background:#0a1f4a;color:#fff;padding:3px 5px;border-radius:5px;box-shadow:0 0 0 1px rgba(255,255,255,.25);white-space:nowrap}
   .solo-raton{display:none!important}
@@ -47,7 +47,7 @@
   body.nav-on #nav{display:flex}
   #nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--c-mut);border-radius:14px;position:relative;font-weight:800}
   #nav button .ico{width:28px;height:28px}
-  #nav button small{font-size:13px}
+  #nav button small{font-size:14px}
   #nav button.on{color:#fff;background:rgba(47,134,255,.35);box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
   #nav button.on .ico{color:var(--c-acento)}
   /* escritorio y horizontal: barra lateral */
@@ -58,7 +58,7 @@
     :root{--navW:0px}
     #nav{left:0;right:0;top:auto;bottom:0;width:auto;height:calc(var(--navH) + var(--sB));padding:6px calc(6px + var(--sR)) calc(6px + var(--sB)) calc(6px + var(--sL));flex-direction:row;justify-content:space-around;border-radius:22px 22px 0 0}
     #nav button{flex:1;padding:4px 0;max-width:120px}
-    #nav button small{font-size:12px}
+    #nav button small{font-size:14px}
     body.nav-on{--navB:calc(var(--navH) + var(--sB))}
   }
   body{--navB:0px}
@@ -115,7 +115,7 @@
   .mtabs2{display:flex;gap:6px;margin:-4px 0 14px;background:rgba(6,20,52,.55);border-radius:14px;padding:5px}
   .mtabs2 button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border-radius:10px;font-weight:800;font-size:15px;color:var(--c-mut);position:relative}
   .mtabs2 button.on{background:linear-gradient(var(--c-pri),var(--c-pri-2));color:#fff;box-shadow:0 2px 0 var(--c-borde)}
-  .mtabs2 .tdot{position:absolute;top:-4px;right:-2px;min-width:18px;height:18px;border-radius:9px;background:#ff3b3b;font-style:normal;font-size:12px;line-height:18px;padding:0 5px;box-shadow:0 0 0 2px #fff}
+  .mtabs2 .tdot{position:absolute;top:-4px;right:-2px;min-width:18px;height:18px;border-radius:9px;background:#ff3b3b;font-style:normal;font-size:14px;line-height:18px;padding:0 5px;box-shadow:0 0 0 2px #fff}
   .crearcard{text-align:center;font-size:16px;line-height:1.5}
   .crearcard .ico.grande{color:var(--c-acento)}
   .perfil{display:flex;align-items:center;gap:14px;margin-bottom:12px}
@@ -131,7 +131,7 @@
   .wcard img{width:98px;height:58px;border-radius:8px;display:block;margin-bottom:3px;image-rendering:auto}
   .wcard .wn{position:absolute;top:8px;left:9px;font:400 18px/1 var(--f-tit);text-shadow:0 2px 0 rgba(0,0,0,.6)}
   .wcard b{font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:98px}
-  .wcard small{font-size:13px;color:var(--c-oro);display:flex;align-items:center;gap:3px}
+  .wcard small{font-size:14px;color:var(--c-oro);display:flex;align-items:center;gap:3px}
   .wcard.on{background:linear-gradient(var(--c-pri),var(--c-pri-2));box-shadow:inset 0 0 0 3px var(--c-acento)}
   .wcard.locked img{filter:grayscale(1) brightness(.6)}
   .wcard.locked small{color:var(--c-mut)}
@@ -219,7 +219,7 @@
   #edUndo,#edRedo,#edMas{min-width:40px;justify-content:center}
   #edMas{display:none}
   #edInfo .ico{width:1.1em;height:1.1em}
-  #edInfo .sub{font-weight:600;color:var(--c-mut);font-size:13px}
+  #edInfo .sub{font-weight:600;color:var(--c-mut);font-size:14px}
   #edInfo .edpar{margin-top:6px;display:flex;flex-direction:column;gap:6px}
   #edInfo .edpar .gbtn{font-size:14px;padding:6px 10px}
   #edParRes{font-size:14px;color:#e8f0ff}
@@ -249,13 +249,13 @@
   #editor.movil #edLeft{top:auto;left:0;right:0;bottom:0;width:auto;height:auto;max-height:62vh;padding:0 10px calc(10px + var(--sB));border-radius:var(--r-3) var(--r-3) 0 0;background:var(--c-panel-2);box-shadow:0 -6px 24px rgba(0,0,0,.35);display:grid;grid-template-columns:repeat(4,1fr);gap:6px;align-content:start;transform:translateY(calc(100% - 58px - var(--sB)));transition:transform .25s ease;overflow:hidden}
   #editor.movil #edLeft.abierta{transform:none;overflow:auto}
   #editor.movil #edLeft h4{grid-column:1/-1;margin:6px 0 0}
-  #editor.movil #edLeft .tool{flex-direction:column;justify-content:center;gap:4px;margin:0;min-height:64px;padding:6px 4px;font-size:12px;line-height:1.15;text-align:center}
+  #editor.movil #edLeft .tool{flex-direction:column;justify-content:center;gap:4px;margin:0;min-height:64px;padding:6px 4px;font-size:14px;line-height:1.15;text-align:center}
   #editor.movil #edLeft .tool .sw{width:28px;height:28px;flex-basis:28px;font-size:16px}
   #editor.movil #edLeft .edinstr{grid-column:1/-1}
   #editor.movil #edAsa{display:flex;grid-column:1/-1;position:sticky;top:0;z-index:1;align-items:center;gap:10px;height:58px;background:var(--c-panel-2);color:#fff;font-weight:800;font-size:15px;padding:0 4px;width:100%}
   #editor.movil #edAsa .sw{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center}
   #editor.movil #edAsa .tirador{margin-left:auto;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.5)}
-  #editor.movil #edInfo{top:calc(var(--edTopH,52px) + 8px);bottom:auto;right:8px;left:auto;max-width:min(300px,70vw);font-size:13px;padding:6px 10px}
+  #editor.movil #edInfo{top:calc(var(--edTopH,52px) + 8px);bottom:auto;right:8px;left:auto;max-width:min(300px,70vw);font-size:14px;padding:6px 10px}
   #editor.movil #edSelBar{bottom:calc(66px + var(--sB))}
   @media (prefers-reduced-motion:reduce){ #editor.movil #edLeft{transition:none} }
   /* ---------------------------------------------------------------- COMUNIDAD v2 (bloque 4.6) */
@@ -265,7 +265,7 @@
   .comh .comb{display:flex;gap:6px;align-items:center}
   .comh .comb .gbtn{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
   .comh .est{color:var(--c-oro);letter-spacing:1px}.comh .est i{font-style:normal;color:rgba(255,255,255,.25)}
-  .dif{display:inline-block;font-size:13px;font-weight:900;color:#0b1d44;background:var(--c);border-radius:var(--r-pill);padding:1px 8px;vertical-align:1px}
+  .dif{display:inline-block;font-size:14px;font-weight:900;color:#0b1d44;background:var(--c);border-radius:var(--r-pill);padding:1px 8px;vertical-align:1px}
   .gbtn.like .ico{color:#ffb3c0}.gbtn.like.on{background:linear-gradient(#ff5c8a,#d6336c)}.gbtn.like.on .ico{color:#fff}
   .colsel{display:flex;flex-direction:column;gap:8px;margin:10px 0}
   .colnueva{display:flex;gap:8px;margin-top:10px}
@@ -285,3 +285,6 @@
   #repBarra .rep-et{color:var(--c-acento);display:inline-flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:.04em}
   #repBarra .gbtn{padding:6px 14px;font-size:14px;min-height:40px}
   body.repeticion #power,body.repeticion #keys,body.repeticion #hint,body.repeticion #offArrow{opacity:0!important}
+  /* mando (5.7): con mando conectado el foco siempre se ve y se ocultan las pistas de ratón */
+  body.mando :focus{outline:3px solid var(--c-foco)!important;outline-offset:3px}
+  body.mando .solo-raton{display:none!important}

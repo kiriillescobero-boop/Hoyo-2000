@@ -84,7 +84,7 @@ Plan en entregas (una entrega = un commit probado; WebGPU al final):
 - [x] 5.4 Cielo físico (Sky) y reflejo planar del agua en calidad alta
 - [x] 5.5 Determinismo entre navegadores (trigonometría propia en la física nueva); validación de récords documentada
 - [x] 5.6 Música adaptativa por capas; público y comentarista en torneos
-- [ ] 5.7 Sistema de diseño documentado; mando (Gamepad API)
+- [x] 5.7 Sistema de diseño documentado; mando (Gamepad API)
 - [ ] 5.8 Telemetría de rendimiento (desactivada por defecto)
 - [ ] 5.9 Kit modular de arte por código con instancias
 - [ ] 5.10 WebGPURenderer (solo si la Parte B se fusionó)
