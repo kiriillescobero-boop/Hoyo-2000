@@ -46,7 +46,7 @@ Parte B (rama `mejoras-noche-vite`)
 - [ ] 3.1 Texturas PBR (albedo, normal, rugosidad) por material
 - [x] 3.2 Franjas de cortacésped según la vista
 - [x] 3.3 Hoyo con geometría real (recorte, cilindro metálico, anillo blanco, fondo oscuro)
-- [ ] 3.4 Posprocesado en una pasada (SMAA, AO, bloom selectivo, viñeta, LUT por bioma)
+- [~] 3.4 Posprocesado en una pasada (SMAA, AO, bloom selectivo, viñeta, LUT por bioma) — pasada propia: MSAA en vez de SMAA, bloom solo Neón/Espacio, gradación por mundo y hora, viñeta; AO horneada (5.3) en vez de N8AO
 - [x] 3.5 Partículas con pools de InstancedMesh (briznas, polvo, agua, esquirlas, confeti, fuegos)
 - [x] 3.6 Vegetación que se mece en el vertex shader; hora del día por campo
 - [x] 3.7 PHYS_VERSION 3: fase de deslizamiento

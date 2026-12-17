@@ -357,6 +357,6 @@
     specFrame(dt);
     Snd.duck(state === 'play' && ball.moving);   // la música baja mientras rueda la bola
     quitarTemblor(); updateDynamic(dt); updateCamera(dt); aplicarTemblor(dt); actualizarTrama(dt); actualizarSombras();
-    renderer.render(scene, camera);
+    renderizarEscena();
   }
 
