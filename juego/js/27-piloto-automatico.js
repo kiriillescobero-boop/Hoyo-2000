@@ -179,7 +179,7 @@
 
   window.HOYO2000 = {
     get course() { return course; },
-    auto, loadHole, loadDaily, shoot, openMissions, msClaim, get save() { return save; }, get acc() { return ACC; }, chalPick, get aim() { return { a: aim.angle, p: aim.dragPower, d: aim.dragging }; }, ballScreen, _chal: (c, n) => chalPick(c, n), _ed: { toBytes: (d) => levelToBytes(d), fromBytes: (u) => bytesToLevel(u), toCourse: (d) => edToCourse(d), test: (d) => edTest(d), verify: (d) => autoVerify(d) }, get ms() { return msEnsure(); }, get hs() { return hs; }, openCareer, openShop, openEditor, openMultiplayer, openRewards, openWheel, openSettings, startMatch, net, API,
+    auto, loadHole, loadDaily, shoot, openMissions, msClaim, get save() { return save; }, get acc() { return ACC; }, chalPick, get aim() { return { a: aim.angle, p: aim.dragPower, d: aim.dragging }; }, ballScreen, _chal: (c, n) => chalPick(c, n), _ed: { toBytes: (d) => levelToBytes(d), fromBytes: (u) => bytesToLevel(u), toCourse: (d) => edToCourse(d), test: (d) => edTest(d), verify: (lim) => robotBusca(lim || 20), comprobar: () => comprobarPrueba(save.edPrueba), probarPropio: (n) => { ed = courseToEd(careerHole(n), n); ed.careerN = null; edTest(); }, prueba: () => save.edPrueba }, get ms() { return msEnsure(); }, get hs() { return hs; }, openCareer, openShop, openEditor, openMultiplayer, openRewards, openWheel, openSettings, startMatch, net, API,
     botPlay: (n, sk) => botPlay(careerHole(n), sk || 0.7),
     // pruebas: lo que dibujó el último fotograma (llamadas de dibujo, triángulos, geometrías, texturas y programas)
     _render: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geoms: i.memory.geometries, texs: i.memory.textures, programs: (i.programs || []).length, sombras: renderer.shadowMap.enabled, pasesSombra: renderer.__pasesSombra || 0 }; },
@@ -189,7 +189,7 @@
     // pruebas: congela el achatado de la bola en un instante (ms desde el golpe), o null para soltarlo
     _aplastado: (ms, dx, dz) => { if (dx != null) aplastar(player, dx, dz); if (player.aplasta) player.aplasta.congelar = ms; return player.aplasta ? player.aplasta.fuera.scale.toArray() : null; },
     // pruebas: cuántos puntos tiene la guía y si es la completa (hasta el rebote) o solo la dirección
-    _guia: () => ({ n: guideMesh.count, completa: guiaCompleta(), mundo: course && course.world }),
+    _guia: () => ({ n: guideMesh.count, completa: GUIA_ON && guiaCompleta(), mundo: course && course.world }),
     // pruebas: el objeto de sonido (para grabar los sonidos sin conexión y medir la música)
     _snd: Snd,
     // pruebas: un robot de nivel 'facil' | 'normal' | 'dificil' juega entero un hoyo de la carrera (simulado)
@@ -199,6 +199,8 @@
     _partidaRobots: (skills, hoyos) => { const names = ['Robo-Pepe', 'Chispitas', 'Tornillo']; startMatch([{ name: save.name, bot: false, me: true, scores: [] }].concat(skills.map((sk, i) => ({ name: names[i], bot: true, style: BOT_STYLES[i % 3], cos: botCos(names[i]), skill: sk, scores: [] }))), hoyos); },
     _terminarHoyo: () => { if (mode === 'match' && state === 'play') { state = 'result'; matchHumanDone(Math.max(1, strokes)); } },
     _temblor: () => ({ t: temblor.t, off: temblor.off.length() }),
+    // pruebas: dónde está la bola y en qué momento del juego estamos
+    _estado: () => ({ mode, state, moving: ball.moving, x: ball.x, y: ball.y, z: ball.z, t: simTime, golpes: strokes }),
     // pruebas: giro de la esfera de la bola y de su decoración (gorro, cara)
     _bola: () => player ? { esfera: player.ball.quaternion.toArray().map(v => +v.toFixed(4)), deco: +player.deco.rotation.y.toFixed(3), sombra: player.sombra ? { ve: player.sombra.visible, y: +player.sombra.position.y.toFixed(3), esc: +player.sombra.scale.x.toFixed(2), op: +player.sombra.material.opacity.toFixed(2), air: !!ball.air, by: +ball.y.toFixed(3) } : null, hacia: +Math.atan2(camera.position.x - ball.x, camera.position.z - ball.z).toFixed(3) } : null,
     // pruebas: desplazamiento actual de una textura animada (p. ej. las flechas de las cintas)

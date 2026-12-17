@@ -8,6 +8,8 @@
     const sp = MIN_SPEED + power * (MAX_SPEED - MIN_SPEED);
     ball.vx = dx * sp; ball.vz = dz * sp; ball.vy = 0;
     ball.moving = true; ball.movingTime = 0; ball.jumpCell = null; ball.inHole = false; ball.tBase = null; ball.escaped = false; ball.vyr = 0; ball.loop = null;
+    // en «Probar» del editor el tiro va con su propio reloj (como los del piloto) para poder repetirlo igual al enviar el hoyo
+    if (mode === 'test') { ball.tBase = simTime; if (pruebaEd.firma) pruebaEd.tiros.push({ x: ball.x, y: ball.y, z: ball.z, dx, dz, p: power, t: simTime }); }
     if (!ball.ridePlat && cellAt(ball.x, ball.z)) ball.safe = { x: ball.x, y: ball.y, z: ball.z };
     ball.ridePlat = null;
     aplastar(player, dx, dz); if (!byBot) soltarPotencia(power);

@@ -214,14 +214,19 @@
     for (const pr of (c.props || [])) { const i = Math.floor(pr.x), j = Math.floor(pr.z); if (!cells[i + ',' + j]) cells[i + ',' + j] = { deco: true, lv: 0, p: Math.max(0, tp.indexOf(pr.type)) }; }
     return { title: 'Hoyo ' + n, par: c.par || 4, theme: c.themeIndex || 0, cells, careerN: n };
   }
+  // tu partida en «Probar» se guarda tiro a tiro: si la metes en el par o menos, sirve de prueba al enviar el hoyo
+  const pruebaEd = { firma: null, tiros: [] };
   function edTest(data) {
+    const propio = !data || data === ed;
     data = data || ed;
     const v = edValidate(data); if (!v.ok) { toast('Necesitas 1 salida, 1 hoyo y al menos 7 casillas'); return; }
+    pruebaEd.firma = propio ? encodeLevel(data) : null; pruebaEd.tiros = [];
     mode = 'test';
     startPlay(edToCourse(data), { title: data.title || 'Mi hoyo', sub: `Par ${data.par}` });
   }
   function editorTestDone() {
     state = 'result'; msEv('edTests'); msAfter();
+    if (pruebaEd.firma && pruebaEd.tiros.length) { save.edPrueba = { firma: pruebaEd.firma, tiros: pruebaEd.tiros.slice(), golpes: strokes, at: Date.now() }; persist(); }
     modal(`<h2>¡Hoyo completado!</h2><div class="center" style="font-size:18px;font-weight:800">${strokes} golpe${strokes === 1 ? '' : 's'} · Par ${course.par}</div>`, [{ label: '⛳ Volver al editor', cls: 'y', fn: () => openEditor() }, { label: '↺ Repetir', fn: () => edTest(edPlaying || ed) }, { label: '🏠 Menú', cls: 'dark', fn: openMenu }], true);
   }
   // ================================================================ editor en 3D

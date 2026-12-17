@@ -143,11 +143,12 @@
   }
   // ---------------------------------------------------------------- guía de trayectoria
   // Mientras se apunta, simula 0,6 s del tiro con la simulación de los robots y reparte los 40 puntos a lo largo del
-  // recorrido, cada vez más transparentes. En los mundos 1 a 5 (y en el diario y los hoyos de la comunidad, que no
-  // tienen mundo) la guía llega hasta el primer rebote; del mundo 6 en adelante solo marca la dirección.
-  const GUIA_SEG = 0.6, GUIA_N = 40, GUIA_DIR = 1.2;
+  // recorrido, cada vez más transparentes. APAGADA: los puntos blancos enseñaban por dónde iría la bola y ponían los
+  // hoyos demasiado fáciles. Para apuntar queda la flecha de colores (dirección y fuerza). GUIA_ON = true la vuelve a poner.
+  const GUIA_ON = false, GUIA_SEG = 0.6, GUIA_N = 40, GUIA_DIR = 1.2;
   function guiaCompleta() { const w = course && course.world; return !w || w <= 5; }
   function dibujarGuia(power) {
+    if (!GUIA_ON) { guideMesh.count = 0; guideMesh.visible = false; return; }
     let pts;
     if (guiaCompleta()) pts = auto.recorrido(ball, aim.angle, power, simTime, GUIA_SEG, true).pts;
     else { const dx = Math.sin(aim.angle), dz = Math.cos(aim.angle); pts = [[ball.x, ball.y, ball.z], [ball.x + dx * GUIA_DIR, ball.y, ball.z + dz * GUIA_DIR]]; }
