@@ -67,7 +67,18 @@ Parte B (rama `mejoras-noche-vite`)
 - [x] 4.6 Comunidad: dificultad real, me gusta, destacados, remezclar, colecciones (servidor solo documentado)
 
 ## Bloque 5 · Saltos de calidad
-- [ ] 5.1 Hoyo en uno cinematográfico
+Plan en entregas (una entrega = un commit probado; WebGPU al final):
+1. Cinemática del hoyo en uno (13e-cinematica.js): previsión con la misma física, cámara lenta, cámara a la copa, barras.
+2. Repeticiones y fantasmas: registro (ángulo, potencia, instante) por tiro; reproducción determinista; fantasma del mejor del diario.
+3. AO horneada por nivel: profundidad ortográfica desde arriba + SSAO una vez → aoMap del suelo.
+4. Cielo físico (Sky de three/examples, copiado al proyecto) por hora + Reflector solo en agua y calidad alta.
+5. Trigonometría propia en stepV3 (sin/cos/hypot deterministas) + validación de récords documentada.
+6. Música adaptativa (3 capas por bioma, remates al compás) y público/comentarista en torneos.
+7. Docs del sistema de diseño + mando (Gamepad API con vibración).
+8. Telemetría de rendimiento opcional y documentada.
+9. Kit modular de muros por código (recto, esquina, T, rampa) con biseles y AO en vértices, instanciado.
+10. WebGPURenderer con alternativa WebGL 2 (la Parte B está fusionada).
+- [x] 5.1 Hoyo en uno cinematográfico
 - [ ] 5.2 Repeticiones y fantasmas (fantasma del mejor tiempo en el diario)
 - [ ] 5.3 AO horneada por nivel
 - [ ] 5.4 Cielo físico (Sky) y reflejo planar del agua en calidad alta

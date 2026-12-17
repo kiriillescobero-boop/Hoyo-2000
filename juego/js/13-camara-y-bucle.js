@@ -336,7 +336,7 @@
   function frame(now) {
     requestAnimationFrame(frame);
     if (saltarFotograma(now)) return;
-    const rawDt = Math.min(0.25, (now - last) / 1000); const dt = Math.min(0.05, rawDt); last = now;
+    const rawDt = Math.min(0.25, (now - last) / 1000); const dt = Math.min(0.05, rawDt) * cineEscala(rawDt); last = now;   // cineEscala: cámara lenta del hoyo en uno (13e)
     if (state === 'play' || state === 'spectate') adaptRes(rawDt);
     depuFrame(rawDt);
     const spd = botDrv.on && mode === 'match' ? botDrv.fast : 1;
@@ -357,7 +357,7 @@
     if (mode === 'online' && (state === 'play' || state === 'holed')) { net.tickPos(dt); net.tickAim(dt); }
     specFrame(dt);
     Snd.duck(state === 'play' && ball.moving);   // la música baja mientras rueda la bola
-    quitarTemblor(); updateDynamic(dt); updateCamera(dt); aplicarTemblor(dt); actualizarTrama(dt); actualizarSombras(); Snd.oyente(camera);
+    quitarTemblor(); updateDynamic(dt); updateCamera(dt); cineCamara(rawDt); aplicarTemblor(dt); actualizarTrama(dt); actualizarSombras(); Snd.oyente(camera);
     renderizarEscena();
   }
 

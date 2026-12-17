@@ -187,6 +187,17 @@
     _efecto: (n) => { const h = course.hole; if (n === 'confeti') efectoConfeti(h.x, h.y, h.z); else if (n === 'fuegos') efectoFuegos(h.x, h.y, h.z); else if (n === 'agua') efectoAgua(h.x, h.y, h.z); else if (n === 'golpe') efectoGolpe(h.x + 0.5, h.y, h.z + 0.5, 1, 0, 0.8); else if (n === 'esquirlas') efectoEsquirlas(h.x, h.y, h.z, 6); return PART ? Object.keys(PART).map((k) => k + ':' + PART[k].n).join(' ') : ''; },
     _audio: () => { const t0 = performance.now(); Snd.init(); const ms = performance.now() - t0; Snd.hit(0.9); Snd.wall(5); Snd.water(); Snd.hole(); Snd.setRoll(4, 'sand'); Snd.setRoll(6, 'grass'); Snd.fuego(); return { ms: Math.round(ms), banco: Snd.banco ? Object.keys(Snd.banco).length : 0, amb: Snd.ambTipo, emisores: Snd.emisores.length, estado: Snd.ctx && Snd.ctx.state }; },
     _ed2: { get ed() { return ed; }, set ed(v) { ed = v; }, deshacer: () => edDeshacer(), rehacer: () => edRehacer(), errores: () => edErrores(), get hist() { return { pila: edHist.pila.length, rehacer: edHist.rehacer.length }; }, herramienta: (t) => { edTool = t; openEditor(); }, get ruta() { return edRuta.linea ? { n: edRuta.linea.geometry.drawRange.count, ver: edRuta.linea.visible } : null; }, get marcas() { return edMarcas.lista.filter((l) => l.visible).length; }, calcularPar: () => edCalcularPar(), get portapapeles() { return edPortapapeles; }, get sel() { return edSel; }, celda: (i, j) => { const v = new THREE.Vector3(i + 0.5, ((ed.cells[i + ',' + j] || {}).lv || 0) * G.LEVEL_H, j + 0.5).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } },
+    _cine: () => ({ activo: cine.activo, escala: cine.escala }),
+    _buscarHio: () => {   // busca un golpe que entre a la primera (pruebas del hoyo en uno)
+      const h = course.hole, a0 = Math.atan2(h.x - ball.x, h.z - ball.z);
+      for (let p = 0.15; p <= 1; p += 0.01) for (let da = 0; da <= 0.3; da += 0.004) for (const sg of [1, -1]) {
+        const ang = a0 + sg * da, sp = MIN_SPEED + p * (MAX_SPEED - MIN_SPEED);
+        const s = Object.assign({}, ball, { vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, vy: 0, moving: true, movingTime: 0, jumpCell: null, inHole: false, tBase: null, slide: true, wR: 0, cap: false, labio: null, loop: null });
+        for (let k = 0; k < 960; k++) { const ev = integrate(s, FIXED, simTime + k * FIXED, false); if (ev === 'hole') return { ang, p }; if (ev) break; if (!s.air && !s.inHole && Math.hypot(s.vx, s.vz) < 0.05) break; }
+      }
+      return null;
+    },
+    _dbgTiro: (ang, p) => { const sp = MIN_SPEED + p * (MAX_SPEED - MIN_SPEED); const s = Object.assign({}, ball, { vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, vy: 0, moving: true, movingTime: 0, jumpCell: null, inHole: false, tBase: null, slide: true, wR: 0, cap: false, labio: null, loop: null }); let ev = null, k = 0; for (; k < 960; k++) { ev = integrate(s, FIXED, simTime + k * FIXED, false); if (ev) break; if (!s.air && !s.inHole && Math.hypot(s.vx, s.vz) < 0.05) break; } return { ev, k, x: s.x, z: s.z, pv: course.pv }; },
     _render: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geoms: i.memory.geometries, texs: i.memory.textures, programs: (i.programs || []).length, sombras: renderer.shadowMap.enabled, pasesSombra: renderer.__pasesSombra || 0, frames: i.render.frame, post: postActivo() }; },
     // pruebas: trauma y desplazamiento del temblor de cámara
     // pruebas: dónde se dibuja la bola y dónde está de verdad

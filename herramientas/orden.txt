@@ -34,6 +34,7 @@ juego/js/13-camara-y-bucle.js
 juego/js/13b-camara-v2.js
 juego/js/13c-particulas.js
 juego/js/13d-posproceso.js
+juego/js/13e-cinematica.js
 juego/js/14-controles.js
 juego/js/15-interfaz.js
 juego/js/16-menu.js

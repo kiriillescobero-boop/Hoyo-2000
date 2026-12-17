@@ -273,3 +273,9 @@
   .comres{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:10px}
   .comres .gbtn{display:inline-flex;align-items:center;gap:6px}
   .sub{color:var(--c-mut);font-weight:700;font-size:14px}
+  /* ---------------------------------------------------------------- hoyo en uno cinematográfico (bloque 5.1) */
+  body.cine:before,body.cine:after{content:"";position:fixed;left:0;right:0;height:9vh;background:#000;z-index:40;pointer-events:none;animation:cineBarra .45s ease-out both}
+  body.cine:before{top:0;bottom:auto}body.cine:after{top:auto;bottom:0;box-shadow:none;transform-origin:bottom}body.cine:before{transform-origin:top}
+  body.cine #power,body.cine #keys,body.cine #hint,body.cine #offArrow{opacity:0!important;transition:opacity .3s}
+  @keyframes cineBarra{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+  @media (prefers-reduced-motion:reduce){ body.cine:before,body.cine:after{animation:none} }
