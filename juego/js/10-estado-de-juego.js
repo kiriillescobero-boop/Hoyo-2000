@@ -94,11 +94,56 @@
     d.visible = true; d.position.set(-sombra.off.x / h * lado, (suelo + 0.006 - y) / s, -sombra.off.z / h * lado);
     d.scale.set(3.4 * k, 3.4 * k, 1); d.material.opacity = 1 / (k * k);
   }
+  // ---------------------------------------------------------------- aspecto propio de cada campo
+  // Solo cambia cómo se ve (luz, cielo y tonos); la forma de los hoyos y la física no se tocan.
+  // En los mundos de día, la hora avanza con los campos (amanecer → noche) a la vez que sube la dificultad;
+  // en los mundos de noche o del espacio cambia el color del cielo. Además, en cada campo el sol sale por otro
+  // lado y el césped y los muros cambian un poco de tono, para que dos campos seguidos nunca se vean iguales.
+  const HORAS = [
+    { nombre: 'Amanecer',  cielo: '#f4a3b0', mezcla: 0.85, sol: '#ffb8a0', fuerza: 1.9, alto: 0.6,  agua: 0.15 },
+    { nombre: 'Mañana',    cielo: null,      mezcla: 0,    sol: '#fff2dc', fuerza: 2.4, alto: 1.5,  agua: 0 },
+    { nombre: 'Mediodía',  cielo: '#bfe6ff', mezcla: 0.3,  sol: '#ffffff', fuerza: 2.7, alto: 2.6,  agua: 0 },
+    { nombre: 'Tarde',     cielo: '#f5c27a', mezcla: 0.8,  sol: '#ffc477', fuerza: 2.3, alto: 0.9,  agua: 0.15 },
+    { nombre: 'Atardecer', cielo: '#ff8c55', mezcla: 0.85, sol: '#ff9d62', fuerza: 2.0, alto: 0.55, agua: 0.2 },
+    { nombre: 'Noche',     cielo: '#1b2452', mezcla: 0.88, sol: '#c4cfff', fuerza: 1.3, alto: 1.4,  agua: 0.55, noche: true }
+  ];
+  const HORA_DE_CAMPO = [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 5, 5];   // campo 1..15 del mundo
+  const TONO_CAMPO = [0, 0.03, -0.025, 0.045, -0.04, 0.02, -0.015, 0.05, -0.03, 0.035, -0.05, 0.015, -0.02, 0.04, -0.035];
+  const NEBULOSAS = ['#000000', '#2a0f4d', '#0d3b4d', '#4d0f3a', '#10204d', '#0f4d2a', '#3d0f4d', '#1d0f4d', '#4d0f2a', '#0f4d4a', '#3a0f4d', '#0f3d2a', '#0f2a4d', '#2d0f4d', '#4d0f45'];
+  const _tc = new THREE.Color(), _hsl = {};
+  function girarTono(hex, d, luz) {
+    if (!hex) return hex;
+    _tc.set(hex).getHSL(_hsl);
+    _tc.setHSL((_hsl.h + d + 1) % 1, _hsl.s, clamp(_hsl.l + (luz || 0), 0, 1));
+    return '#' + _tc.getHexString();
+  }
+  function mezclar(hex, con, f) { if (!hex || !con || !f) return hex; return '#' + _tc.set(hex).lerp(new THREE.Color(con), f).getHexString(); }
+  function varianteCampo(c) {
+    const base = c.theme;
+    if (!c.world || !c.campo) return { theme: base, nombre: '', az: 0.507, alto: 1.5, sol: base.stars ? '#dde3ff' : '#fff2dc', fuerza: base.stars ? 2.2 : 2.4 };
+    const ci = (c.campo - 1) % G.CAMPOS_PER_WORLD, dt = TONO_CAMPO[ci] || 0, t = Object.assign({}, base);
+    const az = 0.507 + ci * 0.42;   // el sol (y con él las sombras) gira de campo en campo
+    t.floor = girarTono(base.floor, dt); t.floor2 = girarTono(base.floor2 || base.floor, dt);
+    t.wall = girarTono(base.wall, -dt * 0.6, (ci % 3 - 1) * 0.03);
+    if (base.stars) {
+      // mundos de noche y del espacio: el cielo toma otro color de nebulosa en cada campo
+      t.sky = mezclar(base.sky, NEBULOSAS[ci], ci ? 0.55 : 0);
+      // los muros de neón cambian de color de campo en campo (muro y brillo con el mismo giro de tono)
+      if (base.wallEmissive) { const g = ci * 0.07; t.wall = girarTono(base.wall, g); t.wallEmissive = girarTono(base.wallEmissive, g); }
+      return { theme: t, nombre: ci ? 'Nebulosa ' + (ci + 1) : 'Cielo abierto', az, alto: 1.5, sol: '#dde3ff', fuerza: 2.2 };
+    }
+    const h = HORAS[HORA_DE_CAMPO[ci]];
+    if (h.cielo) { t.sky = mezclar(base.sky, h.cielo, h.mezcla); if (base.ground) t.ground = mezclar(base.ground, h.cielo, h.mezcla * 0.35); }
+    if (base.water && h.agua) t.water = mezclar(base.water, h.noche ? '#0b1430' : h.cielo, h.agua);
+    if (h.noche) t.stars = true;
+    return { theme: t, nombre: h.nombre, az, alto: h.alto, sol: h.sol, fuerza: h.fuerza, hora: h };
+  }
   function buildCourse(c) {
     disposeCourse();
     course = c;
     setPhysicsFor(c);
-    const theme = c.theme;
+    const vc = varianteCampo(c), theme = vc.theme;
+    c.ambiente = vc.nombre;
     courseGroup = new THREE.Group();
     const cx = (c.bounds.x0 + c.bounds.x1) / 2, cz = (c.bounds.z0 + c.bounds.z1) / 2;
     const ext = Math.max(c.bounds.x1 - c.bounds.x0, c.bounds.z1 - c.bounds.z0) / 2 + 4;
@@ -107,10 +152,10 @@
     scene.fog = fogBase > 0 ? new THREE.FogExp2(fogCol, fogBase) : null;
     if (theme.stars) { hemi.color.set('#9aa8d8'); hemi.groundColor.set('#2a2f4a'); hemi.intensity = 1.0; }
     else { hemi.color.set(theme.sky); hemi.groundColor.set(theme.env === 'ocean' ? theme.water : (theme.ground || theme.side)); hemi.intensity = 0.45; }
-    sun.position.set(cx + ext * 0.9, ext * 1.5 + 6, cz + ext * 0.5); sun.target.position.set(cx, 0, cz);
+    sun.position.set(cx + ext * 1.03 * Math.cos(vc.az), ext * vc.alto + 6, cz + ext * 1.03 * Math.sin(vc.az)); sun.target.position.set(cx, 0, cz);
     sun.shadow.camera.left = -ext; sun.shadow.camera.right = ext; sun.shadow.camera.top = ext; sun.shadow.camera.bottom = -ext;
     sun.shadow.camera.near = 1; sun.shadow.camera.far = ext * 4 + 20; sun.shadow.camera.updateProjectionMatrix();
-    sun.intensity = theme.stars ? 2.2 : 2.4; sun.color.set(theme.stars ? '#dde3ff' : '#fff2dc');
+    sun.intensity = vc.fuerza; sun.color.set(vc.sol);
     const sky = buildSky(theme); skyDome = sky.dome; courseGroup.add(skyDome); track(sky.tex);
 
     const wallTex = theme.wallStyle === 'wood' ? 'wood' : (theme.wallStyle === 'ice' ? 'ice' : (theme.wallStyle === 'neon' ? 'neon' : 'stone'));

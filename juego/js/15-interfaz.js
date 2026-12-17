@@ -40,7 +40,7 @@
     $('#hudStrokes').textContent = 'Golpes ' + strokes;
     $('#hudStrokes').className = strokes > course.par ? 'bad' : (strokes > 0 && strokes < course.par ? 'good' : '');
     let tr = '', sub = '';
-    if (mode === 'career') { tr = `${course.inCampo}/9 ${course.campoName}`; sub = `Campo ${course.campo} · Mundo ${course.world} ${course.theme.name} · Hoyo ${course.n}`; }
+    if (mode === 'career') { tr = `${course.inCampo}/9 ${course.campoName}`; sub = `Campo ${course.campo} · Mundo ${course.world} ${course.theme.name}${course.ambiente ? ' · ' + course.ambiente : ''} · Hoyo ${course.n}`; }
     else if (mode === 'daily') { tr = 'Reto diario'; sub = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); }
     else if (mode === 'test') { tr = 'Prueba del editor'; sub = course.title || 'Mi hoyo'; }
     else if (mode === 'community') { tr = '🌍 ' + (course.title || 'Comunidad'); sub = `Hoyo de ${course.author || 'la comunidad'} · ${course.theme.name}`; }
@@ -77,8 +77,8 @@
       banner(`Mundo ${c.world} · ${c.theme.name}`, W ? W.name : '', 20000);   // lo sustituye el cartel del hoyo al aterrizar
     }
     const title = opts && opts.title ? opts.title : (mode === 'career' ? `Hoyo ${c.n}` : 'Reto diario');
-    luego(() => { if (state === 'play' && course === c) banner(title, opts && opts.sub ? opts.sub : `Par ${c.par}`, 1300); }, 0);
-    luego(() => { if (state === 'play' && course === c) banner('¡Vamos!', '', 900); }, 1500);
+    luego(() => { if (state === 'play' && course === c) banner(title, opts && opts.sub ? opts.sub : `Par ${c.par}`, (opts && opts.ms) || 1300); }, 0);
+    luego(() => { if (state === 'play' && course === c) banner('¡Vamos!', '', 900); }, (opts && opts.ms) || 1500);
     if (save.set.hints && mode === 'career' && c.n <= 2) luego(() => showHint(isTouch ? 'Arrastra desde la bola hacia atrás, como un tirachinas, y suelta para golpear.' : 'Flechas ← → apuntan, ↑ ↓ cambian la fuerza y ESPACIO golpea. También puedes arrastrar la bola con el ratón.'), 2600);
     else if (save.set.hints && c.n > 2) {
       // la primera vez que sale cada pieza nueva, se explica
@@ -108,7 +108,11 @@
     // la primera vez que se entra en un mundo hay presentación (vuelo de cámara con su nombre y su mecánica)
     const nuevoMundo = !save.mundos[w];
     if (nuevoMundo) { save.mundos[w] = 1; persist(); }
-    startPlay(c, { title: `Hoyo ${c.inCampo}`, sub: `${c.campoName} · Par ${c.par}`, vuelo: nuevoMundo });
+    // al empezar un campo nuevo (sin presentación de mundo) se avisa del cambio: otra luz y algo más de dificultad
+    if (c.inCampo === 1 && !nuevoMundo && c.world) {
+      const ci = (c.campo - 1) % G.CAMPOS_PER_WORLD + 1, vc = varianteCampo(c);
+      startPlay(c, { title: `Campo ${ci} de ${G.CAMPOS_PER_WORLD}`, sub: `${c.campoName}${vc.nombre ? ' · ' + vc.nombre : ''} · más difícil`, vuelo: false, ms: 2600 });
+    } else startPlay(c, { title: `Hoyo ${c.inCampo}`, sub: `${c.campoName} · Par ${c.par}`, vuelo: nuevoMundo });
   }
   function loadDaily() { mode = 'daily'; startPlay(generateDaily(dayIndex()), { title: 'Reto diario' }); }
   function isPaused() { return state === 'play' && $('#modalWrap').classList.contains('show') && mode !== 'online' && mode !== 'match'; }
